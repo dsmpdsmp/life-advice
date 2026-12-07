@@ -7,17 +7,17 @@ export function GuideList({ items, showCategory = true }: { items: GuideSummary[
 
   return (
     <ul className="border-t border-line">
-      {items.map((g) => (
-        <li key={g.id} className="border-b border-line">
+      {items.map((g, i) => (
+        <li key={g.id} className="animate-rise border-b border-line" style={{ animationDelay: `${Math.min(i, 10) * 30}ms` }}>
           <Link to={`/guides/${g.id}`} className="group flex items-baseline gap-4 py-4">
             <div className="min-w-0 flex-1">
-              <p className="font-medium group-hover:underline group-hover:underline-offset-4">{g.title}</p>
+              <p className="soft-underline font-medium">{g.title}</p>
               <p className="mt-1 line-clamp-1 text-sm text-muted">
                 {showCategory && <span>{g.category.name} · </span>}
                 {g.summary}
               </p>
             </div>
-            <span className="shrink-0 text-sm whitespace-nowrap text-muted tabular-nums">{duration(g.minutes)}</span>
+            <span className="shrink-0 text-sm whitespace-nowrap text-muted tabular-nums transition-colors group-hover:text-fg">{duration(g.minutes)}</span>
           </Link>
         </li>
       ))}

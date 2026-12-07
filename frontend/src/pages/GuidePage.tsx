@@ -100,7 +100,8 @@ export function GuidePage() {
             aria-pressed={saved}
             className="inline-flex items-center gap-1.5 hover:underline hover:underline-offset-4"
           >
-            <BookmarkIcon className="size-4" filled={saved} />
+            {/* key replays the little pop each time the bookmark is toggled */}
+            <BookmarkIcon key={String(saved)} className={`size-4 ${saved ? "animate-tick" : ""}`} filled={saved} />
             {saved ? t.saved : t.save}
           </button>
           <button type="button" onClick={copyLink} className="hover:underline hover:underline-offset-4">
@@ -150,16 +151,22 @@ export function GuidePage() {
                   type="button"
                   onClick={() => toggleStep(i)}
                   aria-pressed={isDone}
-                  className="flex w-full gap-4 py-4 text-left"
+                  className="group flex w-full gap-4 py-4 text-left"
                 >
                   <span
-                    className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums transition-colors ${
-                      isDone ? "border-accent bg-accent text-bg" : "border-line text-muted"
+                    className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums transition-colors duration-200 ${
+                      isDone ? "border-accent bg-accent text-bg" : "border-line text-muted group-hover:border-muted"
                     }`}
                   >
-                    {isDone ? "✓" : i + 1}
+                    {isDone ? (
+                      <span key="done" className="animate-tick">
+                        ✓
+                      </span>
+                    ) : (
+                      i + 1
+                    )}
                   </span>
-                  <span className={`leading-relaxed transition-colors ${isDone ? "text-muted line-through" : ""}`}>
+                  <span className={`leading-relaxed transition-colors duration-300 ${isDone ? "text-muted line-through" : ""}`}>
                     {step}
                   </span>
                 </button>

@@ -36,6 +36,53 @@
   --color-accent: var(--accent);
   --color-warn: var(--warn);
   --color-chart: var(--chart);
+
+  /* Small, quick motion: things settle into place rather than fly in */
+  --animate-page: page-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-rise: rise-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-pop: pop-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-tick: tick 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+}
+@keyframes tick {
+  0% {
+    transform: scale(0.7);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+}
+
+@layer utilities {
+  /* A link underline that fades in on hover instead of snapping on */
+  .soft-underline {
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 4px;
+    transition: text-decoration-color 200ms ease;
+  }
+  .group:hover .soft-underline,
+  .soft-underline:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 @layer base {

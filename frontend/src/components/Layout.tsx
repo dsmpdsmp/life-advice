@@ -16,7 +16,8 @@ export function Layout() {
   const { ids } = useSaved();
   const { user } = useAuth();
   const { d } = useAdminT();
-  const width = useLocation().pathname.startsWith("/admin") ? "max-w-5xl" : "max-w-2xl";
+  const { pathname } = useLocation();
+  const width = pathname.startsWith("/admin") ? "max-w-5xl" : "max-w-2xl";
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -58,7 +59,10 @@ export function Layout() {
 
       {/* The admin panel's lists need more room than reading a guide */}
       <main className={`mx-auto w-full flex-1 px-5 py-12 sm:py-16 ${width}`}>
-        <Outlet />
+        {/* Each page fades in gently when the address changes */}
+        <div key={pathname} className="animate-page">
+          <Outlet />
+        </div>
       </main>
 
       <footer className={`mx-auto w-full px-5 py-8 text-sm text-muted ${width}`}>{t.footer}</footer>
