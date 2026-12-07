@@ -2,19 +2,21 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { api } from "../api";
 import { useLoad } from "../hooks";
+import { useI18n } from "../i18n";
 import { useSaved } from "../saved";
 import { BookmarkIcon } from "../components/icons";
-import { Skeleton, SkeletonRows, difficultyLabel, minutesLabel } from "../components/ui";
+import { Skeleton, SkeletonRows } from "../components/ui";
 import { NotFoundPage } from "./NotFoundPage";
 
 export function GuidePage() {
   const id = Number(useParams().id);
-  const guide = useLoad(() => api.guide(id), [id]);
+  const { lang, t, duration } = useI18n();
+  const guide = useLoad(() => api.guide(lang, id), [id, lang]);
   const { isSaved, toggle } = useSaved();
   const [done, setDone] = useState<Set<number>>(new Set());
   const [copied, setCopied] = useState(false);
 
-  // Start with no steps ticked when moving to another guide
+  // Start with no steps ticked when moving to another guide (but keep them when switching language)
   useEffect(() => {
     setDone(new Set());
   }, [id]);
@@ -50,7 +52,7 @@ export function GuidePage() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      window.prompt("Ссылка на инструкцию", location.href);
+      window.prompt(t.linkPrompt, location.href);
     }
   }
 
@@ -64,34 +66,34 @@ export function GuidePage() {
 
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
         <span className="text-muted">
-          {difficultyLabel(g.difficulty)} · {minutesLabel(g.minutes)}
+          {t.difficulty[g.difficulty - 1] ?? t.difficulty[0]} · {duration(g.minutes)}
         </span>
         <div className="flex gap-4">
           <button
             type="button"
-            onClick={() => toggle(g)}
+            onClick={() => toggle(g.id)}
             aria-pressed={saved}
             className="inline-flex items-center gap-1.5 hover:underline hover:underline-offset-4"
           >
             <BookmarkIcon className="size-4" filled={saved} />
-            {saved ? "Сохранено" : "Сохранить"}
+            {saved ? t.saved : t.save}
           </button>
           <button type="button" onClick={copyLink} className="hover:underline hover:underline-offset-4">
-            {copied ? "Ссылка скопирована" : "Скопировать ссылку"}
+            {copied ? t.linkCopied : t.copyLink}
           </button>
         </div>
       </div>
 
       {g.warning && (
         <aside className="mt-10 border-l-2 border-warn pl-4">
-          <p className="text-sm font-medium text-warn">Важно</p>
+          <p className="text-sm font-medium text-warn">{t.important}</p>
           <p className="mt-1 leading-relaxed">{g.warning}</p>
         </aside>
       )}
 
       {g.tools.length > 0 && (
         <section className="mt-10">
-          <h2 className="mb-3 text-sm text-muted">Понадобится</h2>
+          <h2 className="mb-3 text-sm text-muted">{t.tools}</h2>
           <ul className="space-y-1.5">
             {g.tools.map((t) => (
               <li key={t} className="flex gap-3">
@@ -107,10 +109,10 @@ export function GuidePage() {
 
       <section className="mt-10">
         <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="text-sm text-muted">Что делать</h2>
+          <h2 className="text-sm text-muted">{t.steps}</h2>
           {done.size > 0 && (
             <span className="text-sm text-muted tabular-nums">
-              {done.size} из {g.steps.length}
+              {done.size} / {g.steps.length}
             </span>
           )}
         </div>
@@ -140,7 +142,7 @@ export function GuidePage() {
             );
           })}
         </ol>
-        <p className="mt-3 text-sm text-muted">Нажмите на шаг, чтобы отметить его выполненным.</p>
+        <p className="mt-3 text-sm text-muted">{t.stepsHint}</p>
       </section>
     </article>
   );

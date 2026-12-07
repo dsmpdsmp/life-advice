@@ -1,8 +1,11 @@
+import type { Lang } from "./i18n";
+
 export type Category = { slug: string; name: string; count: number };
 
 /** What a list row needs. */
 export type GuideSummary = {
   id: number;
+  slug: string;
   title: string;
   summary: string;
   difficulty: number;
@@ -16,20 +19,21 @@ export type Guide = GuideSummary & {
   steps: string[];
 };
 
-async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`/api${path}`);
+async function get<T>(path: string, params: Record<string, string | number | undefined>): Promise<T> {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") q.set(k, String(v));
+  const res = await fetch(`/api${path}?${q}`);
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
   return res.json() as Promise<T>;
 }
 
+type List = { items: GuideSummary[]; total: number };
+
 export const api = {
-  categories: () => get<Category[]>("/categories"),
-  guides: (opts: { category?: string; q?: string; limit?: number } = {}) => {
-    const q = new URLSearchParams();
-    if (opts.category) q.set("category", opts.category);
-    if (opts.q) q.set("q", opts.q);
-    if (opts.limit) q.set("limit", String(opts.limit));
-    return get<{ items: GuideSummary[]; total: number }>(`/guides?${q}`);
-  },
-  guide: (id: number) => get<Guide>(`/guides/${id}`),
+  categories: (lang: Lang) => get<Category[]>("/categories", { lang }),
+  guides: (lang: Lang, opts: { category?: string; q?: string; limit?: number } = {}) =>
+    get<List>("/guides", { lang, ...opts }),
+  guidesByIds: (lang: Lang, ids: number[]) =>
+    ids.length ? get<List>("/guides", { lang, ids: ids.join(","), limit: ids.length }) : Promise.resolve({ items: [], total: 0 }),
+  guide: (lang: Lang, id: number) => get<Guide>(`/guides/${id}`, { lang }),
 };

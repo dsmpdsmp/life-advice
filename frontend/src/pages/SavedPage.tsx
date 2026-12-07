@@ -1,25 +1,39 @@
 import { Link } from "react-router";
+import { api } from "../api";
+import { useLoad } from "../hooks";
+import { useI18n } from "../i18n";
 import { useSaved } from "../saved";
 import { GuideList } from "../components/GuideList";
-import { Empty } from "../components/ui";
+import { Empty, ErrorNote, SkeletonRows } from "../components/ui";
 
 export function SavedPage() {
-  const { saved } = useSaved();
+  const { lang, t } = useI18n();
+  const { ids } = useSaved();
+  // Texts come from the server in the current language; ids keep the saved order
+  const key = ids.join(",");
+  const list = useLoad(() => api.guidesByIds(lang, ids), [key, lang]);
+  const items = list.data
+    ? ids.flatMap((id) => list.data!.items.filter((g) => g.id === id))
+    : [];
 
   return (
     <div>
-      <h1 className="text-3xl font-semibold tracking-tight">Сохранённые</h1>
-      <p className="mt-2 text-muted">Хранятся в этом браузере.</p>
+      <h1 className="text-3xl font-semibold tracking-tight">{t.savedTitle}</h1>
+      <p className="mt-2 text-muted">{t.savedNote}</p>
       <div className="mt-10">
-        {saved.length === 0 ? (
-          <Empty title="Пока пусто">
-            Нажмите «Сохранить» на странице инструкции, чтобы она появилась здесь.{" "}
+        {ids.length === 0 ? (
+          <Empty title={t.savedEmptyTitle}>
+            {t.savedEmptyText}{" "}
             <Link to="/" className="text-fg underline underline-offset-4">
-              На главную
+              {t.toHome}
             </Link>
           </Empty>
+        ) : list.error ? (
+          <ErrorNote />
+        ) : !list.data ? (
+          <SkeletonRows rows={Math.min(ids.length, 4)} />
         ) : (
-          <GuideList items={saved} />
+          <GuideList items={items} />
         )}
       </div>
     </div>

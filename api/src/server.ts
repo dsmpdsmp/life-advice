@@ -1,6 +1,7 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { prisma } from "./db.js";
+import { DEFAULT_LOCALE, LOCALES, type Locale } from "./content/structure.js";
 
 const app = Fastify({ logger: true });
 
@@ -8,17 +9,17 @@ await app.register(cors, {
   origin: process.env.CORS_ORIGIN?.split(",") ?? false,
 });
 
-const category = { select: { slug: true, name: true } } as const;
+function toLocale(lang?: string): Locale {
+  return (LOCALES as readonly string[]).includes(lang ?? "") ? (lang as Locale) : DEFAULT_LOCALE;
+}
 
-/** Fields for lists: enough to show a row, without steps. */
-const listSelect = {
-  id: true,
-  title: true,
-  summary: true,
-  difficulty: true,
-  minutes: true,
-  category,
-} as const;
+/** Translations to load: the requested language and the fallback. */
+const localesFor = (lang: Locale) => ({ locale: { in: [...new Set([lang, DEFAULT_LOCALE])] } });
+
+/** Picks the requested language, or the fallback when a text isn't translated yet. */
+function pick<T extends { locale: string }>(rows: T[], lang: Locale): T | undefined {
+  return rows.find((r) => r.locale === lang) ?? rows.find((r) => r.locale === DEFAULT_LOCALE);
+}
 
 /**
  * Splits a query into words; each word becomes a list of spellings to look for.
@@ -44,62 +45,132 @@ function searchTerms(q = ""): string[][] {
     });
 }
 
+const summarySelect = (lang: Locale) =>
+  ({
+    id: true,
+    slug: true,
+    difficulty: true,
+    minutes: true,
+    category: {
+      select: { slug: true, translations: { where: localesFor(lang), select: { locale: true, name: true } } },
+    },
+    translations: {
+      where: localesFor(lang),
+      select: { locale: true, title: true, summary: true, warning: true, tools: true, steps: true },
+    },
+  }) as const;
+
+type GuideRow = {
+  id: number;
+  slug: string;
+  difficulty: number;
+  minutes: number;
+  category: { slug: string; translations: { locale: string; name: string }[] };
+  translations: {
+    locale: string;
+    title: string;
+    summary: string;
+    warning: string | null;
+    tools: string[];
+    steps: string[];
+  }[];
+};
+
+function toSummary(g: GuideRow, lang: Locale) {
+  const t = pick(g.translations, lang);
+  return {
+    id: g.id,
+    slug: g.slug,
+    difficulty: g.difficulty,
+    minutes: g.minutes,
+    title: t?.title ?? g.slug,
+    summary: t?.summary ?? "",
+    category: { slug: g.category.slug, name: pick(g.category.translations, lang)?.name ?? g.category.slug },
+  };
+}
+
 app.get("/api/health", async () => ({ ok: true }));
 
-app.get("/api/categories", async () => {
+app.get<{ Querystring: { lang?: string } }>("/api/categories", async (req) => {
+  const lang = toLocale(req.query.lang);
   const categories = await prisma.category.findMany({
     orderBy: { id: "asc" },
-    select: { slug: true, name: true, _count: { select: { guides: true } } },
+    select: {
+      slug: true,
+      translations: { where: localesFor(lang), select: { locale: true, name: true } },
+      _count: { select: { guides: true } },
+    },
   });
-  return categories.map((c) => ({ slug: c.slug, name: c.name, count: c._count.guides }));
+  return categories.map((c) => ({
+    slug: c.slug,
+    name: pick(c.translations, lang)?.name ?? c.slug,
+    count: c._count.guides,
+  }));
 });
 
-app.get<{ Querystring: { category?: string; q?: string; limit?: string; offset?: string } }>(
-  "/api/guides",
-  async (req, reply) => {
-    const { category: slug } = req.query;
-    let categoryId: number | undefined;
-    if (slug) {
-      const found = await prisma.category.findUnique({ where: { slug } });
-      if (!found) return reply.code(404).send({ error: "Category not found" });
-      categoryId = found.id;
-    }
+app.get<{
+  Querystring: { lang?: string; category?: string; q?: string; ids?: string; limit?: string; offset?: string };
+}>("/api/guides", async (req, reply) => {
+  const lang = toLocale(req.query.lang);
 
-    const terms = searchTerms(req.query.q);
-    const matches = (variants: string[]) => ({
-      OR: variants.flatMap((w) => [
-        { title: { contains: w, mode: "insensitive" as const } },
-        { summary: { contains: w, mode: "insensitive" as const } },
-      ]),
-    });
-    const scope = categoryId ? { categoryId } : {};
+  const { category: slug } = req.query;
+  let categoryId: number | undefined;
+  if (slug) {
+    const found = await prisma.category.findUnique({ where: { slug } });
+    if (!found) return reply.code(404).send({ error: "Category not found" });
+    categoryId = found.id;
+  }
 
-    const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 100);
-    const offset = Math.max(Number(req.query.offset) || 0, 0);
-    const find = (where: object) =>
-      Promise.all([
-        prisma.guide.findMany({ where, orderBy: { id: "desc" }, skip: offset, take: limit, select: listSelect }),
-        prisma.guide.count({ where }),
-      ]);
+  // ids=3,7,12 returns exactly those guides (used for saved guides)
+  const ids = req.query.ids
+    ?.split(",")
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n > 0)
+    .slice(0, 200);
 
-    // Best: every word matches. If nothing does, show guides matching any word.
-    let [items, total] = await find({ ...scope, AND: terms.map(matches) });
-    if (total === 0 && terms.length > 1) {
-      [items, total] = await find({ ...scope, OR: terms.map(matches) });
-    }
-    return { items, total };
-  },
-);
+  const terms = searchTerms(req.query.q);
+  const matches = (variants: string[]) => ({
+    OR: variants.flatMap((w) => [
+      { title: { contains: w, mode: "insensitive" as const } },
+      { summary: { contains: w, mode: "insensitive" as const } },
+    ]),
+  });
+  const scope = {
+    ...(categoryId ? { categoryId } : {}),
+    ...(ids ? { id: { in: ids } } : {}),
+  };
+  // Search only in the texts of the chosen language
+  const textWhere = (cond: object) => (terms.length ? { translations: { some: { locale: lang, ...cond } } } : {});
 
-app.get<{ Params: { id: string } }>("/api/guides/:id", async (req, reply) => {
+  const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 200);
+  const offset = Math.max(Number(req.query.offset) || 0, 0);
+  const find = (where: object) =>
+    Promise.all([
+      prisma.guide.findMany({ where, orderBy: { id: "desc" }, skip: offset, take: limit, select: summarySelect(lang) }),
+      prisma.guide.count({ where }),
+    ]);
+
+  // Best: every word matches. If nothing does, show guides matching any word.
+  let [rows, total] = await find({ ...scope, ...textWhere({ AND: terms.map(matches) }) });
+  if (total === 0 && terms.length > 1) {
+    [rows, total] = await find({ ...scope, ...textWhere({ OR: terms.map(matches) }) });
+  }
+  return { items: rows.map((g) => toSummary(g, lang)), total };
+});
+
+app.get<{ Params: { id: string }; Querystring: { lang?: string } }>("/api/guides/:id", async (req, reply) => {
+  const lang = toLocale(req.query.lang);
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) return reply.code(400).send({ error: "Bad id" });
-  const guide = await prisma.guide.findUnique({
-    where: { id },
-    select: { ...listSelect, warning: true, tools: true, steps: true },
-  });
-  if (!guide) return reply.code(404).send({ error: "Guide not found" });
-  return guide;
+  const g = await prisma.guide.findUnique({ where: { id }, select: summarySelect(lang) });
+  if (!g) return reply.code(404).send({ error: "Guide not found" });
+  const t = pick(g.translations, lang);
+  return {
+    ...toSummary(g, lang),
+    warning: t?.warning ?? null,
+    tools: t?.tools ?? [],
+    steps: t?.steps ?? [],
+  };
 });
 
 const port = Number(process.env.PORT) || 3000;

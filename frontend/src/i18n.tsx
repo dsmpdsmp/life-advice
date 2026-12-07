@@ -1,0 +1,220 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+
+export const LANGS = ["ru", "en", "kk"] as const;
+export type Lang = (typeof LANGS)[number];
+
+/** Short labels for the switcher. Kazakh uses the familiar country code. */
+export const LANG_LABELS: Record<Lang, { short: string; name: string }> = {
+  ru: { short: "RU", name: "Русский" },
+  en: { short: "EN", name: "English" },
+  kk: { short: "KZ", name: "Қазақша" },
+};
+
+type Dict = {
+  metaTitle: string;
+  navTopics: string;
+  navSaved: string;
+  langLabel: string;
+  homeTitle: string;
+  homeSubtitle: string;
+  homeLatest: string;
+  searchLabel: string;
+  searchPlaceholder: string;
+  searchResults: (n: number) => string;
+  searchEmpty: (q: string) => string;
+  /** The hint is split around the link to all sections. */
+  searchHint: [before: string, link: string, after: string];
+  guidesCount: (n: number) => string;
+  difficulty: [string, string, string];
+  minutes: (m: number) => string;
+  hours: (h: number) => string;
+  save: string;
+  saved: string;
+  copyLink: string;
+  linkCopied: string;
+  linkPrompt: string;
+  important: string;
+  tools: string;
+  steps: string;
+  stepsHint: string;
+  savedTitle: string;
+  savedNote: string;
+  savedEmptyTitle: string;
+  savedEmptyText: string;
+  toHome: string;
+  notFoundTitle: string;
+  notFoundText: string;
+  loadError: string;
+  footer: string;
+};
+
+function ruPlural(n: number, one: string, few: string, many: string) {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  const word = m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
+  return `${n} ${word}`;
+}
+
+const dicts: Record<Lang, Dict> = {
+  ru: {
+    metaTitle: "life advice — как сделать дома своими руками",
+    navTopics: "Разделы",
+    navSaved: "Сохранённые",
+    langLabel: "Язык",
+    homeTitle: "Как починить, заменить и отмыть дома",
+    homeSubtitle: "Короткие пошаговые инструкции для бытовых задач.",
+    homeLatest: "Новые инструкции",
+    searchLabel: "Поиск инструкции",
+    searchPlaceholder: "Например: течёт кран",
+    searchResults: (n) => ruPlural(n, "результат", "результата", "результатов"),
+    searchEmpty: (q) => `По запросу «${q}» ничего нет`,
+    searchHint: ["Попробуйте другие слова, например «унитаз», «розетка» или «окно», или посмотрите ", "все разделы", "."],
+    guidesCount: (n) => ruPlural(n, "инструкция", "инструкции", "инструкций"),
+    difficulty: ["Легко", "Средне", "Сложно"],
+    minutes: (m) => `${m} мин`,
+    hours: (h) => `${h} ч`,
+    save: "Сохранить",
+    saved: "Сохранено",
+    copyLink: "Скопировать ссылку",
+    linkCopied: "Ссылка скопирована",
+    linkPrompt: "Ссылка на инструкцию",
+    important: "Важно",
+    tools: "Понадобится",
+    steps: "Что делать",
+    stepsHint: "Нажмите на шаг, чтобы отметить его выполненным.",
+    savedTitle: "Сохранённые",
+    savedNote: "Хранятся в этом браузере.",
+    savedEmptyTitle: "Пока пусто",
+    savedEmptyText: "Нажмите «Сохранить» на странице инструкции, чтобы она появилась здесь.",
+    toHome: "На главную",
+    notFoundTitle: "Такой страницы нет",
+    notFoundText: "Возможно, ссылка устарела.",
+    loadError: "Не удалось загрузить. Обновите страницу или попробуйте позже.",
+    footer: "Инструкции для справки. Если сомневаетесь, особенно с электрикой и газом, позовите мастера.",
+  },
+  en: {
+    metaTitle: "life advice — DIY guides for the home",
+    navTopics: "Sections",
+    navSaved: "Saved",
+    langLabel: "Language",
+    homeTitle: "Fix, replace and clean things at home",
+    homeSubtitle: "Short step-by-step guides for everyday household jobs.",
+    homeLatest: "New guides",
+    searchLabel: "Search guides",
+    searchPlaceholder: "For example: leaking faucet",
+    searchResults: (n) => `${n} ${n === 1 ? "result" : "results"}`,
+    searchEmpty: (q) => `Nothing found for “${q}”`,
+    searchHint: ["Try other words, like “toilet”, “outlet” or “window”, or browse ", "all sections", "."],
+    guidesCount: (n) => `${n} ${n === 1 ? "guide" : "guides"}`,
+    difficulty: ["Easy", "Medium", "Hard"],
+    minutes: (m) => `${m} min`,
+    hours: (h) => `${h} h`,
+    save: "Save",
+    saved: "Saved",
+    copyLink: "Copy link",
+    linkCopied: "Link copied",
+    linkPrompt: "Link to this guide",
+    important: "Important",
+    tools: "You'll need",
+    steps: "What to do",
+    stepsHint: "Tap a step to mark it done.",
+    savedTitle: "Saved",
+    savedNote: "Stored in this browser.",
+    savedEmptyTitle: "Nothing saved yet",
+    savedEmptyText: "Press “Save” on a guide and it will show up here.",
+    toHome: "Go to home page",
+    notFoundTitle: "This page doesn't exist",
+    notFoundText: "The link may be out of date.",
+    loadError: "Couldn't load. Refresh the page or try again later.",
+    footer: "Guides are for reference. If in doubt, especially with electrics and gas, call a professional.",
+  },
+  kk: {
+    metaTitle: "life advice — үйдегі істер өз қолыңызбен",
+    navTopics: "Бөлімдер",
+    navSaved: "Сақталғандар",
+    langLabel: "Тіл",
+    homeTitle: "Үйде жөндеу, ауыстыру және тазалау",
+    homeSubtitle: "Тұрмыстық істерге арналған қысқа қадамдық нұсқаулықтар.",
+    homeLatest: "Жаңа нұсқаулықтар",
+    searchLabel: "Нұсқаулықты іздеу",
+    searchPlaceholder: "Мысалы: кран ағып тұр",
+    searchResults: (n) => `${n} нәтиже`,
+    searchEmpty: (q) => `«${q}» бойынша ештеңе табылмады`,
+    searchHint: ["Басқа сөздерді жазып көріңіз, мысалы «унитаз», «розетка» немесе «терезе», не болмаса ", "барлық бөлімдерді", " қараңыз."],
+    guidesCount: (n) => `${n} нұсқаулық`,
+    difficulty: ["Оңай", "Орташа", "Күрделі"],
+    minutes: (m) => `${m} мин`,
+    hours: (h) => `${h} сағ`,
+    save: "Сақтау",
+    saved: "Сақталды",
+    copyLink: "Сілтемені көшіру",
+    linkCopied: "Сілтеме көшірілді",
+    linkPrompt: "Нұсқаулыққа сілтеме",
+    important: "Маңызды",
+    tools: "Қажет болады",
+    steps: "Не істеу керек",
+    stepsHint: "Қадамды орындалды деп белгілеу үшін оны басыңыз.",
+    savedTitle: "Сақталғандар",
+    savedNote: "Осы браузерде сақталады.",
+    savedEmptyTitle: "Әзірге бос",
+    savedEmptyText: "Нұсқаулық бетінде «Сақтау» түймесін басыңыз, сонда ол осында пайда болады.",
+    toHome: "Басты бетке",
+    notFoundTitle: "Мұндай бет жоқ",
+    notFoundText: "Сілтеме ескірген болуы мүмкін.",
+    loadError: "Жүктеу мүмкін болмады. Бетті жаңартыңыз немесе кейінірек қайталап көріңіз.",
+    footer: "Нұсқаулықтар анықтама үшін берілген. Күмәндансаңыз, әсіресе электр мен газға қатысты, шеберді шақырыңыз.",
+  },
+};
+
+const KEY = "life-advice:lang";
+
+const isLang = (v: unknown): v is Lang => LANGS.includes(v as Lang);
+
+/** Saved choice first, then the browser's languages, then Russian. */
+function initialLang(): Lang {
+  const stored = localStorage.getItem(KEY);
+  if (isLang(stored)) return stored;
+  for (const l of navigator.languages ?? [navigator.language]) {
+    const base = l.toLowerCase().split("-")[0];
+    if (isLang(base)) return base;
+  }
+  return "ru";
+}
+
+type I18n = { lang: Lang; setLang: (l: Lang) => void; t: Dict; duration: (m: number) => string };
+
+const I18nContext = createContext<I18n | null>(null);
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>(initialLang);
+
+  const setLang = useCallback((l: Lang) => {
+    localStorage.setItem(KEY, l);
+    setLangState(l);
+  }, []);
+
+  const t = dicts[lang];
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = t.metaTitle;
+  }, [lang, t]);
+
+  const value = useMemo(() => {
+    const duration = (m: number) => {
+      if (m < 60) return t.minutes(m);
+      const h = Math.floor(m / 60);
+      return m % 60 ? `${t.hours(h)} ${t.minutes(m % 60)}` : t.hours(h);
+    };
+    return { lang, setLang, t, duration };
+  }, [lang, setLang, t]);
+
+  return <I18nContext value={value}>{children}</I18nContext>;
+}
+
+export function useI18n() {
+  const ctx = useContext(I18nContext);
+  if (!ctx) throw new Error("useI18n must be used inside I18nProvider");
+  return ctx;
+}

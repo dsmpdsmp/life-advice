@@ -9,26 +9,48 @@ datasource db {
 }
 
 model Category {
-  id     Int     @id @default(autoincrement())
-  slug   String  @unique
-  name   String
-  guides Guide[]
+  id           Int                   @id @default(autoincrement())
+  slug         String                @unique
+  translations CategoryTranslation[]
+  guides       Guide[]
 }
 
-/// A household how-to: what to do, step by step.
-model Guide {
-  id         Int      @id @default(autoincrement())
-  title      String
-  summary    String
-  /// 1 = easy, 2 = medium, 3 = hard
-  difficulty Int      @default(1)
-  minutes    Int
-  warning    String?
-  tools      String[]
-  steps      String[]
+/// Category name in one language ("ru", "en", "kk").
+model CategoryTranslation {
   categoryId Int
-  category   Category @relation(fields: [categoryId], references: [id])
-  createdAt  DateTime @default(now())
+  locale     String
+  name       String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([categoryId, locale])
+}
+
+/// A household how-to. Language-independent facts live here, texts in GuideTranslation.
+model Guide {
+  id           Int                @id @default(autoincrement())
+  slug         String             @unique
+  /// 1 = easy, 2 = medium, 3 = hard
+  difficulty   Int                @default(1)
+  minutes      Int
+  categoryId   Int
+  category     Category           @relation(fields: [categoryId], references: [id])
+  translations GuideTranslation[]
+  createdAt    DateTime           @default(now())
 
   @@index([categoryId])
+}
+
+/// Guide texts in one language ("ru", "en", "kk").
+model GuideTranslation {
+  guideId Int
+  locale  String
+  title   String
+  summary String
+  warning String?
+  tools   String[]
+  steps   String[]
+  guide   Guide    @relation(fields: [guideId], references: [id], onDelete: Cascade)
+
+  @@id([guideId, locale])
+  @@index([locale])
 }

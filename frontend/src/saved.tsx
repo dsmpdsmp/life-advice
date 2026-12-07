@@ -1,50 +1,59 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import type { GuideSummary } from "./api";
 
-const KEY = "life-advice:saved-guides";
+/**
+ * Only ids are stored, so saved guides show up in whatever language
+ * the site is switched to.
+ */
+const KEY = "life-advice:saved-ids";
+/** Earlier versions stored whole guide objects here. */
+const LEGACY_KEY = "life-advice:saved-guides";
 
-function readSaved(): GuideSummary[] {
+function readSaved(): number[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return Array.isArray(raw) ? raw : [];
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const ids = JSON.parse(raw);
+      return Array.isArray(ids) ? ids.filter((n) => Number.isInteger(n)) : [];
+    }
+    const legacy = JSON.parse(localStorage.getItem(LEGACY_KEY) ?? "[]");
+    return Array.isArray(legacy) ? legacy.map((g) => g?.id).filter((n) => Number.isInteger(n)) : [];
   } catch {
     return [];
   }
 }
 
 type SavedApi = {
-  saved: GuideSummary[];
+  /** Most recently saved first. */
+  ids: number[];
   isSaved: (id: number) => boolean;
-  toggle: (guide: GuideSummary) => void;
+  toggle: (id: number) => void;
 };
 
 const SavedContext = createContext<SavedApi | null>(null);
 
 /** Saved guides live in localStorage and stay in sync across tabs. */
 export function SavedProvider({ children }: { children: ReactNode }) {
-  const [saved, setSaved] = useState<GuideSummary[]>(readSaved);
+  const [ids, setIds] = useState<number[]>(readSaved);
 
   useEffect(() => {
-    const onStorage = (e: StorageEvent) => e.key === KEY && setSaved(readSaved());
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === KEY) setIds(readSaved());
+    };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
-  const toggle = useCallback((guide: GuideSummary) => {
-    setSaved((prev) => {
-      const next = prev.some((a) => a.id === guide.id)
-        ? prev.filter((a) => a.id !== guide.id)
-        : [guide, ...prev];
+  const toggle = useCallback((id: number) => {
+    setIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [id, ...prev];
       localStorage.setItem(KEY, JSON.stringify(next));
+      localStorage.removeItem(LEGACY_KEY);
       return next;
     });
   }, []);
 
-  const value = useMemo(
-    () => ({ saved, toggle, isSaved: (id: number) => saved.some((a) => a.id === id) }),
-    [saved, toggle],
-  );
+  const value = useMemo(() => ({ ids, toggle, isSaved: (id: number) => ids.includes(id) }), [ids, toggle]);
 
   return <SavedContext value={value}>{children}</SavedContext>;
 }

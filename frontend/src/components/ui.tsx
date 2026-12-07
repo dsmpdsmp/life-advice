@@ -1,22 +1,5 @@
 import type { ReactNode } from "react";
-
-export const difficultyLabel = (d: number) => ["Легко", "Средне", "Сложно"][d - 1] ?? "Легко";
-
-export function minutesLabel(m: number) {
-  if (m < 60) return `${m} мин`;
-  const h = Math.floor(m / 60);
-  const rest = m % 60;
-  return rest ? `${h} ч ${rest} мин` : `${h} ч`;
-}
-
-export function plural(n: number, [one, few, many]: [string, string, string]) {
-  const m10 = n % 10;
-  const m100 = n % 100;
-  const word = m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
-  return `${n} ${word}`;
-}
-
-export const guidesCount = (n: number) => plural(n, ["инструкция", "инструкции", "инструкций"]);
+import { useI18n } from "../i18n";
 
 export function Label({ children }: { children: ReactNode }) {
   return <h2 className="mb-3 text-sm text-muted">{children}</h2>;
@@ -40,7 +23,8 @@ export function SkeletonRows({ rows = 4 }: { rows?: number }) {
 }
 
 export function ErrorNote() {
-  return <p className="text-muted">Не удалось загрузить. Обновите страницу или попробуйте позже.</p>;
+  const { t } = useI18n();
+  return <p className="text-muted">{t.loadError}</p>;
 }
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {

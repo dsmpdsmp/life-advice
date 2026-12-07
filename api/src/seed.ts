@@ -1,24 +1,50 @@
 import { prisma } from "./db.js";
-import { seedData } from "./seed-data.js";
+import { LOCALES, content, structure } from "./content/index.js";
 
-// Fills an empty database with the starter guides. Safe to run on every start:
-// categories are upserted, guides are only added to categories that have none.
+// Adds the starter content. Safe to run on every start: it only creates what is
+// missing (a category, a guide, or one language of it) and never overwrites
+// texts that were edited in the database.
 async function main() {
-  for (const cat of seedData) {
+  let created = 0;
+
+  for (const cat of structure) {
     const category = await prisma.category.upsert({
       where: { slug: cat.slug },
-      update: { name: cat.name },
-      create: { slug: cat.slug, name: cat.name },
+      update: {},
+      create: { slug: cat.slug },
     });
 
-    const count = await prisma.guide.count({ where: { categoryId: category.id } });
-    if (count === 0) {
-      await prisma.guide.createMany({
-        data: cat.guides.map((g) => ({ ...g, categoryId: category.id })),
+    for (const locale of LOCALES) {
+      await prisma.categoryTranslation.upsert({
+        where: { categoryId_locale: { categoryId: category.id, locale } },
+        update: {},
+        create: { categoryId: category.id, locale, name: content[locale].categories[cat.slug] },
       });
-      console.log(`seeded ${cat.guides.length} guides in "${cat.name}"`);
+    }
+
+    for (const g of cat.guides) {
+      const guide = await prisma.guide.upsert({
+        where: { slug: g.slug },
+        update: {},
+        create: { slug: g.slug, difficulty: g.difficulty, minutes: g.minutes, categoryId: category.id },
+      });
+
+      for (const locale of LOCALES) {
+        const text = content[locale].guides[g.slug];
+        const exists = await prisma.guideTranslation.findUnique({
+          where: { guideId_locale: { guideId: guide.id, locale } },
+          select: { guideId: true },
+        });
+        if (exists) continue;
+        await prisma.guideTranslation.create({
+          data: { guideId: guide.id, locale, warning: null, ...text },
+        });
+        created++;
+      }
     }
   }
+
+  if (created) console.log(`seeded ${created} guide texts`);
 }
 
 main()

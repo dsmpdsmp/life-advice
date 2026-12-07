@@ -1,12 +1,14 @@
 import { Link } from "react-router";
+import { useI18n } from "../i18n";
 import { Empty } from "../components/ui";
 
 export function NotFoundPage() {
+  const { t } = useI18n();
   return (
-    <Empty title="Такой страницы нет">
-      Возможно, ссылка устарела.{" "}
+    <Empty title={t.notFoundTitle}>
+      {t.notFoundText}{" "}
       <Link to="/" className="text-fg underline underline-offset-4">
-        На главную
+        {t.toHome}
       </Link>
     </Empty>
   );

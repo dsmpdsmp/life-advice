@@ -1,8 +1,10 @@
 import { Link } from "react-router";
 import type { GuideSummary } from "../api";
-import { minutesLabel } from "./ui";
+import { useI18n } from "../i18n";
 
 export function GuideList({ items, showCategory = true }: { items: GuideSummary[]; showCategory?: boolean }) {
+  const { duration } = useI18n();
+
   return (
     <ul className="border-t border-line">
       {items.map((g) => (
@@ -15,7 +17,7 @@ export function GuideList({ items, showCategory = true }: { items: GuideSummary[
                 {g.summary}
               </p>
             </div>
-            <span className="shrink-0 text-sm text-muted tabular-nums">{minutesLabel(g.minutes)}</span>
+            <span className="shrink-0 text-sm whitespace-nowrap text-muted tabular-nums">{duration(g.minutes)}</span>
           </Link>
         </li>
       ))}
