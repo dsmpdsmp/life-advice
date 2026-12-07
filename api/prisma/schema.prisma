@@ -1,0 +1,27 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Category {
+  id     Int      @id @default(autoincrement())
+  slug   String   @unique
+  name   String
+  advice Advice[]
+}
+
+model Advice {
+  id         Int      @id @default(autoincrement())
+  text       String
+  details    String?
+  categoryId Int
+  category   Category @relation(fields: [categoryId], references: [id])
+  createdAt  DateTime @default(now())
+
+  @@index([categoryId])
+}

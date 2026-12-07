@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+
+  /* «Ночной лес» */
+  --color-forest-950: #0f1a15;
+  --color-forest-900: #14221c;
+  --color-forest-850: #1a2b23;
+  --color-forest-800: #22372d;
+  --color-forest-700: #2f4a3c;
+  --color-forest-600: #4f7a60;
+  --color-sage-400: #8fb39c;
+  --color-sage-200: #bfe0c9;
+  --color-sage-50: #eaf4ec;
+  --color-mint-300: #b6e4c4;
+  --color-mint-400: #9fd8b0;
+  --color-mint-950: #0e2a1a;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-forest-900 font-sans text-sage-50 antialiased;
+  }
+  ::selection {
+    @apply bg-mint-400 text-mint-950;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-mint-400;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
