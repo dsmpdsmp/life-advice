@@ -169,21 +169,28 @@ docker compose logs api | Select-String "configured"
 
 Права выдаются только из консоли, через сайт их получить нельзя.
 
-1. Зарегистрируйтесь на сайте обычным способом и подтвердите почту или телефон.
-2. Выполните:
+У каждого аккаунта есть свой ID: он написан на странице «Аккаунт» рядом с почтой (например, «ID 1»).
+Подтверждать почту для этого не нужно.
+
+1. Зарегистрируйтесь на сайте и откройте страницу «Аккаунт», чтобы узнать свой ID.
+2. Выполните, подставив свой ID:
 
    ```powershell
-   docker compose exec api npm run make-admin -- ваша@почта.kz
+   docker compose exec api npm run make-admin -- 1
    ```
 
 3. Обновите страницу: в шапке появится «Админ».
 
+Вместо ID можно указать почту или телефон. ID — это число до 9 цифр, всё длиннее считается телефоном.
+Знак `#` перед ID не ставьте: в PowerShell с него начинается комментарий.
+
 ```powershell
-docker compose exec api npm run make-admin -- +77011234567 --remove   # снять права
-docker compose exec api npm run make-admin -- --list                  # список админов
+docker compose exec api npm run make-admin -- --users       # последние аккаунты с их ID
+docker compose exec api npm run make-admin -- --list        # список админов
+docker compose exec api npm run make-admin -- 1 --remove    # снять права
 ```
 
-Без Docker (в папке `api`, с `DATABASE_URL`): `npm run build`, затем `npm run make-admin -- ваша@почта.kz`.
+Без Docker (в папке `api`, с `DATABASE_URL`): `npm run build`, затем `npm run make-admin -- 1`.
 
 Стартовые инструкции сид добавляет только один раз: изменённые или удалённые в админке
 не возвращаются после перезапуска.

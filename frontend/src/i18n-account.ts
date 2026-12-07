@@ -46,6 +46,7 @@ type AccountDict = {
   otherLogin: string;
 
   accountTitle: string;
+  accountId: (id: number) => string;
   profile: string;
   save: string;
   savedOk: string;
@@ -129,6 +130,7 @@ const dicts: Record<Lang, AccountDict> = {
     otherLogin: "Указать другой контакт",
 
     accountTitle: "Аккаунт",
+    accountId: (id) => `ID ${id}`,
     profile: "Профиль",
     save: "Сохранить",
     savedOk: "Сохранено",
@@ -229,6 +231,7 @@ const dicts: Record<Lang, AccountDict> = {
     otherLogin: "Use another contact",
 
     accountTitle: "Account",
+    accountId: (id) => `ID ${id}`,
     profile: "Profile",
     save: "Save",
     savedOk: "Saved",
@@ -329,6 +332,7 @@ const dicts: Record<Lang, AccountDict> = {
     otherLogin: "Басқа байланысты көрсету",
 
     accountTitle: "Аккаунт",
+    accountId: (id) => `ID ${id}`,
     profile: "Профиль",
     save: "Сақтау",
     savedOk: "Сақталды",

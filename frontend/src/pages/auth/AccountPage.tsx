@@ -32,7 +32,11 @@ export function AccountPage() {
   return (
     <div>
       <h1 className="text-3xl font-semibold tracking-tight">{user.name || a.accountTitle}</h1>
-      <p className="mt-2 text-muted">{user.email ?? (user.phone && formatPhone(user.phone))}</p>
+      <p className="mt-2 text-muted">
+        {user.email ?? (user.phone && formatPhone(user.phone))}
+        {/* The account ID is what the make-admin command takes */}
+        <span className="tabular-nums"> · {a.accountId(user.id)}</span>
+      </p>
       {user.role === "admin" && (
         <Link to="/admin" className="mt-4 inline-block text-sm underline underline-offset-4">
           {d.title} →

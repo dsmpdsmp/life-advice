@@ -4,20 +4,42 @@ import { parseIdentifier } from "./auth/identifier.js";
 /*
  * Appoints admins from the command line, so admin rights can't be obtained through the site.
  *
- *   npm run make-admin -- name@mail.kz          make this account an admin
- *   npm run make-admin -- +77011234567 --remove take the rights away
+ *   npm run make-admin -- 6                     make account ID 6 an admin (the ID is on the account page)
+ *   npm run make-admin -- name@mail.kz          the same, by email
+ *   npm run make-admin -- +77011234567 --remove take the rights away (by phone)
  *   npm run make-admin -- --list                show all admins
+ *   npm run make-admin -- --users               show the latest accounts with their IDs
  *
- * In Docker: docker compose exec api npm run make-admin -- name@mail.kz
+ * In Docker: docker compose exec api npm run make-admin -- 6
  * The account must already exist: sign up on the site first.
  */
 
 const args = process.argv.slice(2);
 const remove = args.includes("--remove");
-const login = args.find((a) => !a.startsWith("--"));
+const target = args.find((a) => !a.startsWith("--"))?.trim();
 
-function describe(u: { id: number; email: string | null; phone: string | null; name: string | null }) {
-  return [`#${u.id}`, u.email, u.phone, u.name && `(${u.name})`].filter(Boolean).join(" ");
+function describe(u: { id: number; email: string | null; phone: string | null; name: string | null; role?: string }) {
+  return [`ID ${u.id}`, u.email, u.phone, u.name && `(${u.name})`, u.role === "admin" && "[admin]"]
+    .filter(Boolean)
+    .join("  ");
+}
+
+/** An account ID: "6", "#6" or "id:6". Up to 9 digits, so a phone number is never taken for one. */
+function parseAccountId(raw: string | undefined) {
+  const m = raw?.match(/^(?:#|id:?)?(\d{1,9})$/i);
+  return m ? Number(m[1]) : null;
+}
+
+async function findUser(raw: string | undefined) {
+  const accountId = parseAccountId(raw);
+  if (accountId) return { label: `ID ${accountId}`, user: await prisma.user.findUnique({ where: { id: accountId } }) };
+  const id = parseIdentifier(raw);
+  if (!id) return null;
+  const user =
+    id.kind === "email"
+      ? await prisma.user.findUnique({ where: { email: id.value } })
+      : await prisma.user.findUnique({ where: { phone: id.value } });
+  return { label: id.value, user };
 }
 
 async function main() {
@@ -26,19 +48,21 @@ async function main() {
     console.log(admins.length ? admins.map(describe).join("\n") : "No admins yet.");
     return;
   }
+  if (args.includes("--users")) {
+    const users = await prisma.user.findMany({ orderBy: { id: "desc" }, take: 30 });
+    console.log(users.length ? users.map(describe).join("\n") : "No accounts yet.");
+    return;
+  }
 
-  const id = parseIdentifier(login);
-  if (!id) {
-    console.error("Usage: npm run make-admin -- <email or phone> [--remove] | --list");
+  const found = await findUser(target);
+  if (!found) {
+    console.error("Usage: npm run make-admin -- <account ID, email or phone> [--remove] | --list | --users");
     process.exitCode = 1;
     return;
   }
-  const user =
-    id.kind === "email"
-      ? await prisma.user.findUnique({ where: { email: id.value } })
-      : await prisma.user.findUnique({ where: { phone: id.value } });
+  const { label, user } = found;
   if (!user) {
-    console.error(`No account with ${id.value}. Sign up on the site first, then run this again.`);
+    console.error(`No account with ${label}. Check the ID on the account page, or run with --users.`);
     process.exitCode = 1;
     return;
   }
