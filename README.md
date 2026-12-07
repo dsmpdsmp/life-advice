@@ -102,6 +102,7 @@ npm run dev
 Vite проксирует `/api` на `http://localhost:3000`.
 
 Изменили схему в `api/prisma/schema.prisma` → `npm run db:migrate` создаст новую миграцию.
+Уже применённые миграции не меняйте: на работающей базе изменения вносятся только новыми.
 
 ## API
 
@@ -109,8 +110,9 @@ Vite проксирует `/api` на `http://localhost:3000`.
 |---|---|---|
 | GET | `/api/health` | `{ ok: true }` |
 | GET | `/api/categories?lang=` | разделы с количеством инструкций |
-| GET | `/api/guides?lang=&q=&category=&ids=&limit=&offset=` | список `{ items, total }`; `q` — поиск по названию и описанию, `ids=3,7` — конкретные инструкции |
+| GET | `/api/guides?lang=&q=&category=&ids=&sort=&limit=&offset=` | список `{ items, total }`; `q` — поиск по названию и описанию, `ids=3,7` — конкретные инструкции, `sort=popular` — сначала самые просматриваемые |
 | GET | `/api/guides/:id?lang=` | инструкция целиком: шаги, инструменты, предупреждение |
+| POST | `/api/guides/:id/view` | засчитать просмотр (сайт отправляет его один раз за сеанс браузера) |
 
 `lang` — `ru`, `en` или `kk`, по умолчанию `ru`. Если текста на нужном языке нет, отдаётся русский.
 

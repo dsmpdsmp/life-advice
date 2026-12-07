@@ -9,7 +9,7 @@ import { ErrorNote, Label, SkeletonRows } from "../components/ui";
 export function HomePage() {
   const { lang, t } = useI18n();
   const categories = useLoad(() => api.categories(lang), [lang]);
-  const latest = useLoad(() => api.guides(lang, { limit: 8 }), [lang]);
+  const popular = useLoad(() => api.guides(lang, { sort: "popular", limit: 8 }), [lang]);
 
   return (
     <div className="space-y-16">
@@ -27,8 +27,8 @@ export function HomePage() {
       </section>
 
       <section>
-        <Label>{t.homeLatest}</Label>
-        {latest.error ? <ErrorNote /> : latest.data ? <GuideList items={latest.data.items} /> : <SkeletonRows />}
+        <Label>{t.homePopular}</Label>
+        {popular.error ? <ErrorNote /> : popular.data ? <GuideList items={popular.data.items} /> : <SkeletonRows />}
       </section>
     </div>
   );

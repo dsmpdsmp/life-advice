@@ -109,9 +109,22 @@ app.get<{ Querystring: { lang?: string } }>("/api/categories", async (req) => {
 });
 
 app.get<{
-  Querystring: { lang?: string; category?: string; q?: string; ids?: string; limit?: string; offset?: string };
+  Querystring: {
+    lang?: string;
+    category?: string;
+    q?: string;
+    ids?: string;
+    sort?: string;
+    limit?: string;
+    offset?: string;
+  };
 }>("/api/guides", async (req, reply) => {
   const lang = toLocale(req.query.lang);
+  // sort=popular: most viewed first; otherwise newest first
+  const orderBy =
+    req.query.sort === "popular"
+      ? [{ views: "desc" as const }, { id: "asc" as const }]
+      : [{ id: "desc" as const }];
 
   const { category: slug } = req.query;
   let categoryId: number | undefined;
@@ -146,7 +159,7 @@ app.get<{
   const offset = Math.max(Number(req.query.offset) || 0, 0);
   const find = (where: object) =>
     Promise.all([
-      prisma.guide.findMany({ where, orderBy: { id: "desc" }, skip: offset, take: limit, select: summarySelect(lang) }),
+      prisma.guide.findMany({ where, orderBy, skip: offset, take: limit, select: summarySelect(lang) }),
       prisma.guide.count({ where }),
     ]);
 
@@ -171,6 +184,15 @@ app.get<{ Params: { id: string }; Querystring: { lang?: string } }>("/api/guides
     tools: t?.tools ?? [],
     steps: t?.steps ?? [],
   };
+});
+
+// Counts one view. The site calls it once per guide per browser session.
+app.post<{ Params: { id: string } }>("/api/guides/:id/view", async (req, reply) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return reply.code(400).send({ error: "Bad id" });
+  const { count } = await prisma.guide.updateMany({ where: { id }, data: { views: { increment: 1 } } });
+  if (count === 0) return reply.code(404).send({ error: "Guide not found" });
+  return reply.code(204).send();
 });
 
 const port = Number(process.env.PORT) || 3000;

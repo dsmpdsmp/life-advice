@@ -32,12 +32,15 @@ model Guide {
   /// 1 = easy, 2 = medium, 3 = hard
   difficulty   Int                @default(1)
   minutes      Int
+  /// How many times the guide was opened (once per browser session)
+  views        Int                @default(0)
   categoryId   Int
   category     Category           @relation(fields: [categoryId], references: [id])
   translations GuideTranslation[]
   createdAt    DateTime           @default(now())
 
   @@index([categoryId])
+  @@index([views])
 }
 
 /// Guide texts in one language ("ru", "en", "kk").

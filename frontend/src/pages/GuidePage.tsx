@@ -21,6 +21,15 @@ export function GuidePage() {
     setDone(new Set());
   }, [id]);
 
+  // Count one view per guide per browser session, so reloads don't inflate popularity
+  useEffect(() => {
+    if (!guide.data || guide.data.id !== id) return;
+    const key = `life-advice:viewed:${id}`;
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1");
+    api.view(id);
+  }, [guide.data, id]);
+
   if (guide.error) return <NotFoundPage />;
   if (!guide.data || guide.loading) {
     return (

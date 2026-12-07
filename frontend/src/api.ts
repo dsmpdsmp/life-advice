@@ -31,9 +31,11 @@ type List = { items: GuideSummary[]; total: number };
 
 export const api = {
   categories: (lang: Lang) => get<Category[]>("/categories", { lang }),
-  guides: (lang: Lang, opts: { category?: string; q?: string; limit?: number } = {}) =>
+  guides: (lang: Lang, opts: { category?: string; q?: string; sort?: "popular"; limit?: number } = {}) =>
     get<List>("/guides", { lang, ...opts }),
   guidesByIds: (lang: Lang, ids: number[]) =>
     ids.length ? get<List>("/guides", { lang, ids: ids.join(","), limit: ids.length }) : Promise.resolve({ items: [], total: 0 }),
   guide: (lang: Lang, id: number) => get<Guide>(`/guides/${id}`, { lang }),
+  /** Counts a view for popularity; failures don't matter to the reader. */
+  view: (id: number) => fetch(`/api/guides/${id}/view`, { method: "POST" }).catch(() => undefined),
 };

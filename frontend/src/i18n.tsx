@@ -18,7 +18,7 @@ type Dict = {
   langLabel: string;
   homeTitle: string;
   homeSubtitle: string;
-  homeLatest: string;
+  homePopular: string;
   searchLabel: string;
   searchPlaceholder: string;
   searchResults: (n: number) => string;
@@ -64,7 +64,7 @@ const dicts: Record<Lang, Dict> = {
     langLabel: "Язык",
     homeTitle: "Как починить, заменить и отмыть дома",
     homeSubtitle: "Короткие пошаговые инструкции для бытовых задач.",
-    homeLatest: "Новые инструкции",
+    homePopular: "Популярные инструкции",
     searchLabel: "Поиск инструкции",
     searchPlaceholder: "Например: течёт кран",
     searchResults: (n) => ruPlural(n, "результат", "результата", "результатов"),
@@ -100,7 +100,7 @@ const dicts: Record<Lang, Dict> = {
     langLabel: "Language",
     homeTitle: "Fix, replace and clean things at home",
     homeSubtitle: "Short step-by-step guides for everyday household jobs.",
-    homeLatest: "New guides",
+    homePopular: "Popular guides",
     searchLabel: "Search guides",
     searchPlaceholder: "For example: leaking faucet",
     searchResults: (n) => `${n} ${n === 1 ? "result" : "results"}`,
@@ -136,7 +136,7 @@ const dicts: Record<Lang, Dict> = {
     langLabel: "Тіл",
     homeTitle: "Үйде жөндеу, ауыстыру және тазалау",
     homeSubtitle: "Тұрмыстық істерге арналған қысқа қадамдық нұсқаулықтар.",
-    homeLatest: "Жаңа нұсқаулықтар",
+    homePopular: "Танымал нұсқаулықтар",
     searchLabel: "Нұсқаулықты іздеу",
     searchPlaceholder: "Мысалы: кран ағып тұр",
     searchResults: (n) => `${n} нәтиже`,
