@@ -29,6 +29,38 @@ async function get<T>(path: string, params: Record<string, string | number | und
 
 type List = { items: GuideSummary[]; total: number };
 
+/** An API answer like { error: "wrong_password" }; the key picks a localized message. */
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public key: string,
+    public retryAfter?: number,
+  ) {
+    super(key);
+  }
+}
+
+/**
+ * Requests that change something. They are always JSON (the server refuses anything else,
+ * which keeps other sites from submitting forms to it) and carry the session cookie.
+ */
+export async function send<T>(method: "POST" | "PUT" | "PATCH" | "DELETE" | "GET", path: string, body: unknown = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      method,
+      credentials: "same-origin",
+      headers: method === "GET" ? {} : { "Content-Type": "application/json" },
+      body: method === "GET" ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, "network");
+  }
+  const json = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, json?.error ?? "server_error", json?.retryAfter);
+  return json as T;
+}
+
 export const api = {
   categories: (lang: Lang) => get<Category[]>("/categories", { lang }),
   guides: (lang: Lang, opts: { category?: string; q?: string; sort?: "popular"; limit?: number } = {}) =>
@@ -37,5 +69,5 @@ export const api = {
     ids.length ? get<List>("/guides", { lang, ids: ids.join(","), limit: ids.length }) : Promise.resolve({ items: [], total: 0 }),
   guide: (lang: Lang, id: number) => get<Guide>(`/guides/${id}`, { lang }),
   /** Counts a view for popularity; failures don't matter to the reader. */
-  view: (id: number) => fetch(`/api/guides/${id}/view`, { method: "POST" }).catch(() => undefined),
+  view: (id: number) => send("POST", `/guides/${id}/view`).catch(() => undefined),
 };

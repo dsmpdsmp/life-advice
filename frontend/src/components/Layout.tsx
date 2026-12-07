@@ -1,7 +1,9 @@
 import { Link, NavLink, Outlet } from "react-router";
 import { useI18n } from "../i18n";
 import { useSaved } from "../saved";
-import { BookmarkIcon } from "./icons";
+import { useAuth } from "../auth";
+import { useAccountT } from "../i18n-account";
+import { BookmarkIcon, UserIcon } from "./icons";
 import { LangSwitcher } from "./LangSwitcher";
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
@@ -9,7 +11,9 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 
 export function Layout() {
   const { t } = useI18n();
+  const { a } = useAccountT();
   const { ids } = useSaved();
+  const { user } = useAuth();
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -28,6 +32,16 @@ export function Layout() {
               <span className="hidden sm:inline">{t.navSaved}</span>
               {ids.length > 0 && <span className="ml-1 tabular-nums">{ids.length}</span>}
             </NavLink>
+            {user !== undefined && (
+              <NavLink
+                to={user ? "/account" : "/login"}
+                className={navClass}
+                aria-label={user ? a.navAccount : a.navLogin}
+              >
+                <UserIcon className="size-4 sm:hidden" />
+                <span className="hidden sm:inline">{user ? a.navAccount : a.navLogin}</span>
+              </NavLink>
+            )}
             <LangSwitcher />
           </nav>
         </div>

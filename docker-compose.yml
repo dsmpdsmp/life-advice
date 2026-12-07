@@ -20,6 +20,17 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       PORT: 3000
+      # Аккаунты: куда отправлять коды и как выдавать cookie (подробнее в .env.example)
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      SMS_PROVIDER: ${SMS_PROVIDER:-}
+      MOBIZON_API_KEY: ${MOBIZON_API_KEY:-}
+      MOBIZON_FROM: ${MOBIZON_FROM:-}
     depends_on:
       db:
         condition: service_healthy

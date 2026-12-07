@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { api } from "../api";
+import { api, send } from "../api";
+import { useAuth } from "../auth";
 import { useLoad } from "../hooks";
 import { useI18n } from "../i18n";
 import { useSaved } from "../saved";
@@ -13,13 +14,26 @@ export function GuidePage() {
   const { lang, t, duration } = useI18n();
   const guide = useLoad(() => api.guide(lang, id), [id, lang]);
   const { isSaved, toggle } = useSaved();
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
   const [done, setDone] = useState<Set<number>>(new Set());
   const [copied, setCopied] = useState(false);
+  /** Saves run one after another, so quick taps reach the server in order. */
+  const saving = useRef<Promise<unknown>>(Promise.resolve());
 
-  // Start with no steps ticked when moving to another guide (but keep them when switching language)
+  // Moving to another guide: signed in, load the ticked steps from the account;
+  // otherwise start clean. Switching the language keeps them.
   useEffect(() => {
     setDone(new Set());
-  }, [id]);
+    if (userId === null) return;
+    let active = true;
+    send<{ done: number[] }>("GET", `/me/progress/${id}`)
+      .then((r) => active && setDone(new Set(r.done)))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [id, userId]);
 
   // Count one view per guide per browser session, so reloads don't inflate popularity
   useEffect(() => {
@@ -47,12 +61,14 @@ export function GuidePage() {
   const saved = isSaved(g.id);
 
   function toggleStep(i: number) {
-    setDone((prev) => {
-      const next = new Set(prev);
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
-      return next;
-    });
+    const next = new Set(done);
+    if (next.has(i)) next.delete(i);
+    else next.add(i);
+    setDone(next);
+    if (userId !== null) {
+      const body = { done: [...next] };
+      saving.current = saving.current.then(() => send("PUT", `/me/progress/${id}`, body).catch(() => undefined));
+    }
   }
 
   async function copyLink() {

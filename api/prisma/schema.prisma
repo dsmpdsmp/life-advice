@@ -37,6 +37,8 @@ model Guide {
   categoryId   Int
   category     Category           @relation(fields: [categoryId], references: [id])
   translations GuideTranslation[]
+  savedBy      SavedGuide[]
+  progress     StepProgress[]
   createdAt    DateTime           @default(now())
 
   @@index([categoryId])
@@ -56,4 +58,75 @@ model GuideTranslation {
 
   @@id([guideId, locale])
   @@index([locale])
+}
+
+/// A person with an account. Signs in with email or phone (at least one is set) and a password.
+model User {
+  id              Int                @id @default(autoincrement())
+  /// Lowercased
+  email           String?            @unique
+  /// Digits with a leading "+", e.g. "+77011234567"
+  phone           String?            @unique
+  emailVerifiedAt DateTime?
+  phoneVerifiedAt DateTime?
+  /// "scrypt$<salt>$<hash>", see src/auth/password.ts
+  passwordHash    String
+  name            String?
+  locale          String             @default("ru")
+  createdAt       DateTime           @default(now())
+  sessions        Session[]
+  codes           VerificationCode[]
+  saved           SavedGuide[]
+  progress        StepProgress[]
+}
+
+/// A signed-in browser. The cookie holds a random token; only its SHA-256 is stored.
+model Session {
+  id        String   @id
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// A one-time code sent by email or SMS.
+model VerificationCode {
+  id         Int       @id @default(autoincrement())
+  userId     Int
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "verify" (confirm a contact), "reset" (new password), "change" (add or replace a contact)
+  purpose    String
+  /// The email or phone the code was sent to
+  target     String
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, purpose])
+}
+
+model SavedGuide {
+  userId    Int
+  guideId   Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guide     Guide    @relation(fields: [guideId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, guideId])
+}
+
+/// Which steps of a guide a user has ticked (0-based step indexes).
+model StepProgress {
+  userId    Int
+  guideId   Int
+  done      Int[]
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guide     Guide    @relation(fields: [guideId], references: [id], onDelete: Cascade)
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, guideId])
 }

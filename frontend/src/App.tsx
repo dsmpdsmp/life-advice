@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from "react-router";
 import { Layout } from "./components/Layout";
 import { I18nProvider } from "./i18n";
 import { SavedProvider } from "./saved";
+import { AuthProvider } from "./auth";
 import { HomePage } from "./pages/HomePage";
 import { TopicsPage } from "./pages/TopicsPage";
 import { TopicPage } from "./pages/TopicPage";
@@ -10,6 +11,11 @@ import { GuidePage } from "./pages/GuidePage";
 import { SearchPage } from "./pages/SearchPage";
 import { SavedPage } from "./pages/SavedPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { LoginPage } from "./pages/auth/LoginPage";
+import { RegisterPage } from "./pages/auth/RegisterPage";
+import { VerifyPage } from "./pages/auth/VerifyPage";
+import { ForgotPage } from "./pages/auth/ForgotPage";
+import { AccountPage } from "./pages/auth/AccountPage";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -22,6 +28,7 @@ function ScrollToTop() {
 export default function App() {
   return (
     <I18nProvider>
+      <AuthProvider>
       <SavedProvider>
         <ScrollToTop />
         <Routes>
@@ -32,10 +39,16 @@ export default function App() {
             <Route path="guides/:id" element={<GuidePage />} />
             <Route path="search" element={<SearchPage />} />
             <Route path="saved" element={<SavedPage />} />
+            <Route path="login" element={<LoginPage />} />
+            <Route path="register" element={<RegisterPage />} />
+            <Route path="verify" element={<VerifyPage />} />
+            <Route path="forgot" element={<ForgotPage />} />
+            <Route path="account" element={<AccountPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
       </SavedProvider>
+      </AuthProvider>
     </I18nProvider>
   );
 }

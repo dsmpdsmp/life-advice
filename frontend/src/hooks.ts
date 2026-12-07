@@ -20,3 +20,14 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
 
   return state;
 }
+
+/** Seconds left before a code may be sent again; start(s) restarts the count. */
+export function useCountdown(initial = 0) {
+  const [left, setLeft] = useState(initial);
+  useEffect(() => {
+    if (left <= 0) return;
+    const t = setTimeout(() => setLeft((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [left]);
+  return { left, start: setLeft };
+}
