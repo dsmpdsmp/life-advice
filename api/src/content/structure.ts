@@ -59,6 +59,33 @@ export const structure = [
       { slug: "wax-stain", difficulty: 1, minutes: 15 },
     ],
   },
+  {
+    slug: "laundry",
+    guides: [
+      { slug: "laundry-sorting", difficulty: 1, minutes: 10 },
+      { slug: "grease-stain", difficulty: 1, minutes: 20 },
+      { slug: "washer-smell", difficulty: 1, minutes: 90 },
+      { slug: "shrunk-sweater", difficulty: 1, minutes: 60 },
+      { slug: "iron-shirt", difficulty: 1, minutes: 10 },
+    ],
+  },
+  {
+    slug: "furniture",
+    guides: [
+      { slug: "wobbly-chair", difficulty: 1, minutes: 30 },
+      { slug: "cabinet-door", difficulty: 1, minutes: 15 },
+      { slug: "sticky-drawer", difficulty: 1, minutes: 20 },
+      { slug: "furniture-scratch", difficulty: 1, minutes: 15 },
+    ],
+  },
+  {
+    slug: "kitchen",
+    guides: [
+      { slug: "burnt-pan", difficulty: 1, minutes: 40 },
+      { slug: "microwave-clean", difficulty: 1, minutes: 15 },
+      { slug: "sharpen-knife", difficulty: 2, minutes: 20 },
+    ],
+  },
 ] as const;
 
 export type CategorySlug = (typeof structure)[number]["slug"];
