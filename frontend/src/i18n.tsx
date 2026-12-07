@@ -25,6 +25,9 @@ type Dict = {
   searchEmpty: (q: string) => string;
   /** The hint is split around the link to all sections. */
   searchHint: [before: string, link: string, after: string];
+  /** Suggestions under the search box */
+  suggestNone: string;
+  suggestAll: (n: number) => string;
   guidesCount: (n: number) => string;
   difficulty: [string, string, string];
   minutes: (m: number) => string;
@@ -71,6 +74,8 @@ const dicts: Record<Lang, Dict> = {
     searchEmpty: (q) => `По запросу «${q}» ничего нет`,
     searchHint: ["Попробуйте другие слова, например «унитаз», «розетка» или «окно», или посмотрите ", "все разделы", "."],
     guidesCount: (n) => ruPlural(n, "инструкция", "инструкции", "инструкций"),
+    suggestNone: "Ничего не нашлось",
+    suggestAll: (n) => `Все результаты (${n})`,
     difficulty: ["Легко", "Средне", "Сложно"],
     minutes: (m) => `${m} мин`,
     hours: (h) => `${h} ч`,
@@ -107,6 +112,8 @@ const dicts: Record<Lang, Dict> = {
     searchEmpty: (q) => `Nothing found for “${q}”`,
     searchHint: ["Try other words, like “toilet”, “outlet” or “window”, or browse ", "all sections", "."],
     guidesCount: (n) => `${n} ${n === 1 ? "guide" : "guides"}`,
+    suggestNone: "Nothing found",
+    suggestAll: (n) => `All results (${n})`,
     difficulty: ["Easy", "Medium", "Hard"],
     minutes: (m) => `${m} min`,
     hours: (h) => `${h} h`,
@@ -143,6 +150,8 @@ const dicts: Record<Lang, Dict> = {
     searchEmpty: (q) => `«${q}» бойынша ештеңе табылмады`,
     searchHint: ["Басқа сөздерді жазып көріңіз, мысалы «унитаз», «розетка» немесе «терезе», не болмаса ", "барлық бөлімдерді", " қараңыз."],
     guidesCount: (n) => `${n} нұсқаулық`,
+    suggestNone: "Ештеңе табылмады",
+    suggestAll: (n) => `Барлық нәтижелер (${n})`,
     difficulty: ["Оңай", "Орташа", "Күрделі"],
     minutes: (m) => `${m} мин`,
     hours: (h) => `${h} сағ`,
