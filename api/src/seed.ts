@@ -1,49 +1,66 @@
 import { prisma } from "./db.js";
 import { LOCALES, content, structure } from "./content/index.js";
 
-// Adds the starter content. Safe to run on every start: it only creates what is
-// missing (a category, a guide, or one language of it) and never overwrites
-// texts that were edited in the database.
+// Adds the starter content. Runs on every start, and adds each item (a category, a guide,
+// or one language of either) only once: it leaves a SeedMark behind. So it never
+// overwrites texts edited in the admin panel, and never brings back what an admin deleted.
 async function main() {
+  const marked = new Set((await prisma.seedMark.findMany({ select: { key: true } })).map((m) => m.key));
+  const newMarks: string[] = [];
+  const once = async (key: string, add: () => Promise<unknown>) => {
+    if (marked.has(key)) return;
+    await add();
+    newMarks.push(key);
+  };
   let created = 0;
 
   for (const cat of structure) {
-    const category = await prisma.category.upsert({
-      where: { slug: cat.slug },
-      update: {},
-      create: { slug: cat.slug },
-    });
+    await once(`category:${cat.slug}`, () =>
+      prisma.category.upsert({ where: { slug: cat.slug }, update: {}, create: { slug: cat.slug } }),
+    );
+    const category = await prisma.category.findUnique({ where: { slug: cat.slug } });
+    if (!category) continue; // deleted by an admin
 
     for (const locale of LOCALES) {
-      await prisma.categoryTranslation.upsert({
-        where: { categoryId_locale: { categoryId: category.id, locale } },
-        update: {},
-        create: { categoryId: category.id, locale, name: content[locale].categories[cat.slug] },
-      });
+      await once(`category:${cat.slug}:${locale}`, () =>
+        prisma.categoryTranslation.upsert({
+          where: { categoryId_locale: { categoryId: category.id, locale } },
+          update: {},
+          create: { categoryId: category.id, locale, name: content[locale].categories[cat.slug] },
+        }),
+      );
     }
 
     for (const g of cat.guides) {
-      const guide = await prisma.guide.upsert({
-        where: { slug: g.slug },
-        update: {},
-        create: { slug: g.slug, difficulty: g.difficulty, minutes: g.minutes, categoryId: category.id },
-      });
+      await once(`guide:${g.slug}`, () =>
+        prisma.guide.upsert({
+          where: { slug: g.slug },
+          update: {},
+          create: { slug: g.slug, difficulty: g.difficulty, minutes: g.minutes, categoryId: category.id },
+        }),
+      );
+      const guide = await prisma.guide.findUnique({ where: { slug: g.slug } });
+      if (!guide) continue;
 
       for (const locale of LOCALES) {
-        const text = content[locale].guides[g.slug];
-        const exists = await prisma.guideTranslation.findUnique({
-          where: { guideId_locale: { guideId: guide.id, locale } },
-          select: { guideId: true },
+        await once(`guide:${g.slug}:${locale}`, async () => {
+          const exists = await prisma.guideTranslation.findUnique({
+            where: { guideId_locale: { guideId: guide.id, locale } },
+            select: { guideId: true },
+          });
+          if (exists) return;
+          await prisma.guideTranslation.create({
+            data: { guideId: guide.id, locale, warning: null, ...content[locale].guides[g.slug] },
+          });
+          created++;
         });
-        if (exists) continue;
-        await prisma.guideTranslation.create({
-          data: { guideId: guide.id, locale, warning: null, ...text },
-        });
-        created++;
       }
     }
   }
 
+  if (newMarks.length) {
+    await prisma.seedMark.createMany({ data: newMarks.map((key) => ({ key })), skipDuplicates: true });
+  }
   if (created) console.log(`seeded ${created} guide texts`);
 }
 

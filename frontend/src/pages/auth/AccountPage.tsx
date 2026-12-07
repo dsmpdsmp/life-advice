@@ -6,6 +6,7 @@ import { formatPhone, pendingContact, useAuth, type User } from "../../auth";
 import { useCountdown, useLoad } from "../../hooks";
 import { useI18n } from "../../i18n";
 import { useAccountT } from "../../i18n-account";
+import { useAdminT } from "../../i18n-admin";
 import { Button, CodeField, Field, FormError, Notice, PasswordField, TextButton } from "../../components/form";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -19,6 +20,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export function AccountPage() {
   const { a } = useAccountT();
+  const { d } = useAdminT();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const notice = (useLocation().state as { notice?: string } | null)?.notice;
@@ -31,6 +33,11 @@ export function AccountPage() {
     <div>
       <h1 className="text-3xl font-semibold tracking-tight">{user.name || a.accountTitle}</h1>
       <p className="mt-2 text-muted">{user.email ?? (user.phone && formatPhone(user.phone))}</p>
+      {user.role === "admin" && (
+        <Link to="/admin" className="mt-4 inline-block text-sm underline underline-offset-4">
+          {d.title} →
+        </Link>
+      )}
       {notice === "verified" && (
         <div className="mt-4">
           <Notice>{a.verifiedDone}</Notice>

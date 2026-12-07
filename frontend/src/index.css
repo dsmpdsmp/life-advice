@@ -9,6 +9,8 @@
   --subtle: #f5f5f3;
   --accent: #2f6b4f;
   --warn: #9a5b13;
+  /* Chart marks: validated green steps (dataviz palette), saturated enough to read as color */
+  --chart: #008a17;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -20,6 +22,7 @@
     --subtle: #1b1b1b;
     --accent: #8fcfa8;
     --warn: #e0a35c;
+    --chart: #0aac23;
   }
 }
 
@@ -32,6 +35,7 @@
   --color-subtle: var(--subtle);
   --color-accent: var(--accent);
   --color-warn: var(--warn);
+  --color-chart: var(--chart);
 }
 
 @layer base {

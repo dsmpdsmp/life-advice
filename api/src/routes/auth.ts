@@ -52,7 +52,7 @@ export async function authRoutes(app: FastifyInstance) {
     if (existing) {
       // Nobody proved they own an account with no confirmed contact, so it can be
       // claimed again by whoever does confirm it. Otherwise the contact is taken.
-      if (existing.emailVerifiedAt || existing.phoneVerifiedAt) {
+      if (existing.emailVerifiedAt || existing.phoneVerifiedAt || existing.blockedAt) {
         return reply.code(409).send({ error: "already_registered" });
       }
       await prisma.user.delete({ where: { id: existing.id } });
@@ -81,6 +81,7 @@ export async function authRoutes(app: FastifyInstance) {
     // Always check a hash, so the answer takes as long whether or not the account exists.
     const ok = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
     if (!user || !ok) return reply.code(401).send({ error: "invalid_credentials" });
+    if (user.blockedAt) return reply.code(403).send({ error: "blocked" });
     await startSession(reply, user.id);
     return { user: publicUser(user) };
   });
@@ -122,7 +123,7 @@ export async function authRoutes(app: FastifyInstance) {
   app.post<{ Body: Body }>("/api/auth/reset/request", { config: limits.code }, async (req) => {
     const id = parseIdentifier(req.body?.login);
     const user = id ? await findByIdentifier(id) : null;
-    if (id && user) {
+    if (id && user && !user.blockedAt) {
       const locale = toLocale(typeof req.body?.locale === "string" ? req.body.locale : user.locale);
       try {
         await sendCode({ userId: user.id, purpose: "reset", to: id, locale, log: req.log });
@@ -139,7 +140,7 @@ export async function authRoutes(app: FastifyInstance) {
     const id = parseIdentifier(b.login);
     if (!isValidPassword(b.password)) return reply.code(400).send({ error: "weak_password" });
     const user = id ? await findByIdentifier(id) : null;
-    if (!id || !user) return reply.code(400).send({ error: "code_expired" });
+    if (!id || !user || user.blockedAt) return reply.code(400).send({ error: "code_expired" });
     try {
       await consumeCode({ userId: user.id, purpose: "reset", target: id.value, code: b.code });
     } catch (err) {

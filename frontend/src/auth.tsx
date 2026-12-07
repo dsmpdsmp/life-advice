@@ -11,6 +11,7 @@ export type User = {
   emailVerified: boolean;
   phoneVerified: boolean;
   locale: string;
+  role: "user" | "admin";
   createdAt: string;
 };
 

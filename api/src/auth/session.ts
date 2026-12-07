@@ -52,7 +52,7 @@ export async function currentUser(req: FastifyRequest, reply: FastifyReply): Pro
     return null;
   }
   const left = session.expiresAt.getTime() - Date.now();
-  if (left <= 0) {
+  if (left <= 0 || session.user.blockedAt) {
     await prisma.session.delete({ where: { id: session.id } }).catch(() => undefined);
     reply.clearCookie(SESSION_COOKIE, { path: "/" });
     return null;
@@ -72,6 +72,17 @@ export async function requireUser(req: FastifyRequest, reply: FastifyReply): Pro
   return user;
 }
 
+/** For the admin panel: 401 when signed out, 403 for everyone but admins. */
+export async function requireAdmin(req: FastifyRequest, reply: FastifyReply): Promise<User | null> {
+  const user = await requireUser(req, reply);
+  if (!user) return null;
+  if (user.role !== "admin") {
+    reply.code(403).send({ error: "forbidden" });
+    return null;
+  }
+  return user;
+}
+
 /** What the site gets to see about the signed-in user. */
 export function publicUser(u: User) {
   return {
@@ -82,6 +93,7 @@ export function publicUser(u: User) {
     emailVerified: !!u.emailVerifiedAt,
     phoneVerified: !!u.phoneVerifiedAt,
     locale: u.locale,
+    role: u.role,
     createdAt: u.createdAt,
   };
 }

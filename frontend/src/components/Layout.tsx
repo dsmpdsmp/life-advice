@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet } from "react-router";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { useAdminT } from "../i18n-admin";
 import { useI18n } from "../i18n";
 import { useSaved } from "../saved";
 import { useAuth } from "../auth";
@@ -14,11 +15,13 @@ export function Layout() {
   const { a } = useAccountT();
   const { ids } = useSaved();
   const { user } = useAuth();
+  const { d } = useAdminT();
+  const width = useLocation().pathname.startsWith("/admin") ? "max-w-5xl" : "max-w-2xl";
 
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="border-b border-line">
-        <div className="mx-auto flex h-14 max-w-2xl items-center justify-between gap-4 px-5">
+        <div className={`mx-auto flex h-14 items-center justify-between gap-4 px-5 ${width}`}>
           <Link to="/" className="shrink-0 font-semibold tracking-tight">
             life advice
           </Link>
@@ -32,6 +35,12 @@ export function Layout() {
               <span className="hidden sm:inline">{t.navSaved}</span>
               {ids.length > 0 && <span className="ml-1 tabular-nums">{ids.length}</span>}
             </NavLink>
+            {/* On phones the admin panel is reached from the account page */}
+            {user?.role === "admin" && (
+              <NavLink to="/admin" className={(s) => `${navClass(s)} hidden sm:flex`}>
+                {d.nav}
+              </NavLink>
+            )}
             {user !== undefined && (
               <NavLink
                 to={user ? "/account" : "/login"}
@@ -47,11 +56,12 @@ export function Layout() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-12 sm:py-16">
+      {/* The admin panel's lists need more room than reading a guide */}
+      <main className={`mx-auto w-full flex-1 px-5 py-12 sm:py-16 ${width}`}>
         <Outlet />
       </main>
 
-      <footer className="mx-auto w-full max-w-2xl px-5 py-8 text-sm text-muted">{t.footer}</footer>
+      <footer className={`mx-auto w-full px-5 py-8 text-sm text-muted ${width}`}>{t.footer}</footer>
     </div>
   );
 }

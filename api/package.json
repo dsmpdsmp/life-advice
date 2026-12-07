@@ -6,6 +6,7 @@
     "build": "prisma generate && tsc",
     "start": "node dist/server.js",
     "seed": "node dist/seed.js",
+    "make-admin": "node dist/make-admin.js",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "start:prod": "prisma migrate deploy && node dist/seed.js && node dist/server.js"

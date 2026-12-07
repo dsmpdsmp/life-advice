@@ -35,6 +35,8 @@ export class ApiError extends Error {
     public status: number,
     public key: string,
     public retryAfter?: number,
+    /** For form errors: which field, e.g. "ru.title". */
+    public field?: string,
   ) {
     super(key);
   }
@@ -57,7 +59,7 @@ export async function send<T>(method: "POST" | "PUT" | "PATCH" | "DELETE" | "GET
     throw new ApiError(0, "network");
   }
   const json = res.status === 204 ? null : await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(res.status, json?.error ?? "server_error", json?.retryAfter);
+  if (!res.ok) throw new ApiError(res.status, json?.error ?? "server_error", json?.retryAfter, json?.field);
   return json as T;
 }
 

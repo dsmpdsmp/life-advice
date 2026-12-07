@@ -34,12 +34,15 @@ model Guide {
   minutes      Int
   /// How many times the guide was opened (once per browser session)
   views        Int                @default(0)
+  /// Hidden guides are only visible in the admin panel
+  hidden       Boolean            @default(false)
   categoryId   Int
   category     Category           @relation(fields: [categoryId], references: [id])
   translations GuideTranslation[]
   savedBy      SavedGuide[]
   progress     StepProgress[]
   createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @default(now()) @updatedAt
 
   @@index([categoryId])
   @@index([views])
@@ -73,6 +76,10 @@ model User {
   passwordHash    String
   name            String?
   locale          String             @default("ru")
+  /// "user" or "admin". Admins are appointed with `npm run make-admin`.
+  role            String             @default("user")
+  /// A blocked user can't sign in; all their sessions are ended.
+  blockedAt       DateTime?
   createdAt       DateTime           @default(now())
   sessions        Session[]
   codes           VerificationCode[]
@@ -129,4 +136,11 @@ model StepProgress {
   updatedAt DateTime @updatedAt
 
   @@id([userId, guideId])
+}
+
+/// Starter content the seed has already added once ("guide:<slug>", "guide:<slug>:<locale>",
+/// "category:<slug>", ...). The seed skips these, so what an admin deletes stays deleted.
+model SeedMark {
+  key       String   @id
+  createdAt DateTime @default(now())
 }

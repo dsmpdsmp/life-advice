@@ -16,6 +16,12 @@ import { RegisterPage } from "./pages/auth/RegisterPage";
 import { VerifyPage } from "./pages/auth/VerifyPage";
 import { ForgotPage } from "./pages/auth/ForgotPage";
 import { AccountPage } from "./pages/auth/AccountPage";
+import { AdminLayout } from "./pages/admin/AdminLayout";
+import { StatsPage } from "./pages/admin/StatsPage";
+import { GuidesAdminPage } from "./pages/admin/GuidesAdminPage";
+import { GuideEditPage } from "./pages/admin/GuideEditPage";
+import { CategoriesAdminPage } from "./pages/admin/CategoriesAdminPage";
+import { UsersAdminPage } from "./pages/admin/UsersAdminPage";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -44,6 +50,13 @@ export default function App() {
             <Route path="verify" element={<VerifyPage />} />
             <Route path="forgot" element={<ForgotPage />} />
             <Route path="account" element={<AccountPage />} />
+            <Route path="admin" element={<AdminLayout />}>
+              <Route index element={<StatsPage />} />
+              <Route path="guides" element={<GuidesAdminPage />} />
+              <Route path="guides/:id" element={<GuideEditPage />} />
+              <Route path="categories" element={<CategoriesAdminPage />} />
+              <Route path="users" element={<UsersAdminPage />} />
+            </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>

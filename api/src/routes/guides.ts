@@ -93,14 +93,17 @@ export async function guideRoutes(app: FastifyInstance) {
       select: {
         slug: true,
         translations: { where: localesFor(lang), select: { locale: true, name: true } },
-        _count: { select: { guides: true } },
+        _count: { select: { guides: { where: { hidden: false } } } },
       },
     });
-    return categories.map((c) => ({
-      slug: c.slug,
-      name: pick(c.translations, lang)?.name ?? c.slug,
-      count: c._count.guides,
-    }));
+    // Sections with nothing to show yet (e.g. just created in the admin panel) stay out of the menu
+    return categories
+      .filter((c) => c._count.guides > 0)
+      .map((c) => ({
+        slug: c.slug,
+        name: pick(c.translations, lang)?.name ?? c.slug,
+        count: c._count.guides,
+      }));
   });
 
   app.get<{
@@ -144,6 +147,7 @@ export async function guideRoutes(app: FastifyInstance) {
       ]),
     });
     const scope = {
+      hidden: false,
       ...(categoryId ? { categoryId } : {}),
       ...(ids ? { id: { in: ids } } : {}),
     };
@@ -170,7 +174,7 @@ export async function guideRoutes(app: FastifyInstance) {
     const lang = toLocale(req.query.lang);
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id < 1) return reply.code(400).send({ error: "Bad id" });
-    const g = await prisma.guide.findUnique({ where: { id }, select: summarySelect(lang) });
+    const g = await prisma.guide.findUnique({ where: { id, hidden: false }, select: summarySelect(lang) });
     if (!g) return reply.code(404).send({ error: "Guide not found" });
     const t = pick(g.translations, lang);
     return {
@@ -185,7 +189,7 @@ export async function guideRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>("/api/guides/:id/view", async (req, reply) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id < 1) return reply.code(400).send({ error: "Bad id" });
-    const { count } = await prisma.guide.updateMany({ where: { id }, data: { views: { increment: 1 } } });
+    const { count } = await prisma.guide.updateMany({ where: { id, hidden: false }, data: { views: { increment: 1 } } });
     if (count === 0) return reply.code(404).send({ error: "Guide not found" });
     return reply.code(204).send();
   });
