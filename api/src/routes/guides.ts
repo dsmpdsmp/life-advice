@@ -1,6 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import { prisma } from "../db.js";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "../content/structure.js";
+import { searchGuides } from "../search.js";
+import { isSlug, positiveInt, queryInt } from "../validate.js";
 
 export function toLocale(lang?: string): Locale {
   return (LOCALES as readonly string[]).includes(lang ?? "") ? (lang as Locale) : DEFAULT_LOCALE;
@@ -12,30 +14,6 @@ const localesFor = (lang: Locale) => ({ locale: { in: [...new Set([lang, DEFAULT
 /** Picks the requested language, or the fallback when a text isn't translated yet. */
 function pick<T extends { locale: string }>(rows: T[], lang: Locale): T | undefined {
   return rows.find((r) => r.locale === lang) ?? rows.find((r) => r.locale === DEFAULT_LOCALE);
-}
-
-/**
- * Splits a query into words; each word becomes a list of spellings to look for.
- * Long words lose their ending so "смесителя" finds "смеситель",
- * and е/ё are treated as the same letter.
- */
-function searchTerms(q = ""): string[][] {
-  return q
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s-]/gu, " ")
-    .split(/\s+/)
-    .filter((w) => w.length > 1)
-    .slice(0, 8)
-    .map((word) => {
-      const stem = word.length >= 6 ? word.slice(0, -2) : word;
-      const plain = stem.replaceAll("ё", "е");
-      const variants = new Set([plain]);
-      // A Russian word has at most one "ё": try it in place of each "е"
-      for (let i = plain.indexOf("е"); i !== -1; i = plain.indexOf("е", i + 1)) {
-        variants.add(plain.slice(0, i) + "ё" + plain.slice(i + 1));
-      }
-      return [...variants];
-    });
 }
 
 const summarySelect = (lang: Locale) =>
@@ -126,54 +104,49 @@ export async function guideRoutes(app: FastifyInstance) {
 
     const { category: slug } = req.query;
     let categoryId: number | undefined;
-    if (slug) {
-      const found = await prisma.category.findUnique({ where: { slug } });
+    if (slug !== undefined) {
+      const found = isSlug(slug) ? await prisma.category.findUnique({ where: { slug } }) : null;
       if (!found) return reply.code(404).send({ error: "Category not found" });
       categoryId = found.id;
     }
 
     // ids=3,7,12 returns exactly those guides (used for saved guides)
-    const ids = req.query.ids
-      ?.split(",")
-      .map(Number)
-      .filter((n) => Number.isInteger(n) && n > 0)
-      .slice(0, 200);
+    const ids =
+      typeof req.query.ids === "string"
+        ? [...new Set(req.query.ids.split(",", 200).map(positiveInt).filter((n): n is number => n !== null))]
+        : undefined;
 
-    const terms = searchTerms(req.query.q);
-    const matches = (variants: string[]) => ({
-      OR: variants.flatMap((w) => [
-        { title: { contains: w, mode: "insensitive" as const } },
-        { summary: { contains: w, mode: "insensitive" as const } },
-      ]),
-    });
-    const scope = {
+    const limit = queryInt(req.query.limit, 20, 1, 200);
+    const offset = queryInt(req.query.offset, 0, 0, 100_000);
+    const select = summarySelect(lang);
+
+    // Search: ranked ids come from the search module, then one page of them is loaded
+    const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+    if (q) {
+      const ranked = await searchGuides(q, lang, { categoryId, ids });
+      const page = ranked.slice(offset, offset + limit);
+      const rows = await prisma.guide.findMany({ where: { id: { in: page }, hidden: false }, select });
+      const byId = new Map(rows.map((g) => [g.id, g]));
+      const items = page.flatMap((id) => (byId.has(id) ? [toSummary(byId.get(id)!, lang)] : []));
+      return { items, total: ranked.length };
+    }
+
+    const where = {
       hidden: false,
       ...(categoryId ? { categoryId } : {}),
       ...(ids ? { id: { in: ids } } : {}),
     };
-    // Search only in the texts of the chosen language
-    const textWhere = (cond: object) => (terms.length ? { translations: { some: { locale: lang, ...cond } } } : {});
-
-    const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 200);
-    const offset = Math.max(Number(req.query.offset) || 0, 0);
-    const find = (where: object) =>
-      Promise.all([
-        prisma.guide.findMany({ where, orderBy, skip: offset, take: limit, select: summarySelect(lang) }),
-        prisma.guide.count({ where }),
-      ]);
-
-    // Best: every word matches. If nothing does, show guides matching any word.
-    let [rows, total] = await find({ ...scope, ...textWhere({ AND: terms.map(matches) }) });
-    if (total === 0 && terms.length > 1) {
-      [rows, total] = await find({ ...scope, ...textWhere({ OR: terms.map(matches) }) });
-    }
+    const [rows, total] = await Promise.all([
+      prisma.guide.findMany({ where, orderBy, skip: offset, take: limit, select }),
+      prisma.guide.count({ where }),
+    ]);
     return { items: rows.map((g) => toSummary(g, lang)), total };
   });
 
   app.get<{ Params: { id: string }; Querystring: { lang?: string } }>("/api/guides/:id", async (req, reply) => {
     const lang = toLocale(req.query.lang);
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id < 1) return reply.code(400).send({ error: "Bad id" });
+    const id = positiveInt(req.params.id);
+    if (!id) return reply.code(400).send({ error: "Bad id" });
     const g = await prisma.guide.findUnique({ where: { id, hidden: false }, select: summarySelect(lang) });
     if (!g) return reply.code(404).send({ error: "Guide not found" });
     const t = pick(g.translations, lang);
@@ -187,8 +160,8 @@ export async function guideRoutes(app: FastifyInstance) {
 
   // Counts one view. The site calls it once per guide per browser session.
   app.post<{ Params: { id: string } }>("/api/guides/:id/view", async (req, reply) => {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id < 1) return reply.code(400).send({ error: "Bad id" });
+    const id = positiveInt(req.params.id);
+    if (!id) return reply.code(400).send({ error: "Bad id" });
     const { count } = await prisma.guide.updateMany({ where: { id, hidden: false }, data: { views: { increment: 1 } } });
     if (count === 0) return reply.code(404).send({ error: "Guide not found" });
     return reply.code(204).send();

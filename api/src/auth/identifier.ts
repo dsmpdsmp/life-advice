@@ -1,7 +1,9 @@
 /** An email or a phone number, normalized so the same contact is always stored the same way. */
 export type Identifier = { kind: "email"; value: string } | { kind: "phone"; value: string };
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// Letters (any script, for Cyrillic domains), digits and the usual punctuation of addresses.
+// Quotes, angle brackets and spaces are never accepted, so an "email" can't carry markup.
+const EMAIL_RE = /^[\p{L}\p{N}._%+-]{1,64}@[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?(?:\.[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?)*\.\p{L}{2,}$/u;
 
 /**
  * Accepts "Name@Mail.kz" → "name@mail.kz",

@@ -5,6 +5,7 @@ import { DUMMY_HASH, hashPassword, isValidPassword, verifyPassword } from "../au
 import { fieldOf, parseIdentifier, verifiedFieldOf, type Identifier } from "../auth/identifier.js";
 import { endSession, publicUser, requireUser, startSession } from "../auth/session.js";
 import { CodeError, consumeCode, RESEND_AFTER_S, sendCode } from "../auth/codes.js";
+import { cleanLine } from "../validate.js";
 import type { User } from "../generated/prisma/client.js";
 
 const MINUTE = 60 * 1000;
@@ -45,7 +46,7 @@ export async function authRoutes(app: FastifyInstance) {
     const id = parseIdentifier(b.login);
     if (!id) return reply.code(400).send({ error: "invalid_login" });
     if (!isValidPassword(b.password)) return reply.code(400).send({ error: "weak_password" });
-    const name = typeof b.name === "string" ? b.name.trim().slice(0, 60) || null : null;
+    const name = cleanLine(b.name).slice(0, 60) || null;
     const locale = toLocale(typeof b.locale === "string" ? b.locale : undefined);
 
     const existing = await findByIdentifier(id);

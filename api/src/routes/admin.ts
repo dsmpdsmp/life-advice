@@ -4,6 +4,7 @@ import { prisma } from "../db.js";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "../content/structure.js";
 import { toLocale } from "./guides.js";
 import { requireAdmin, publicUser } from "../auth/session.js";
+import { cleanLine, isPlainObject, positiveInt, queryInt, SLUG_RE } from "../validate.js";
 
 /*
  * Admin panel API. Every route checks the session for role "admin" (401/403 otherwise)
@@ -14,16 +15,12 @@ type Body = Record<string, unknown>;
 type Fail = { error: string; field?: string };
 
 const LIMITS = { title: 200, summary: 1000, warning: 1000, item: 2000, tools: 30, steps: 50, name: 100 };
-const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-const intId = (raw: string) => {
-  const n = Number(raw);
-  return Number.isInteger(n) && n > 0 ? n : null;
-};
-const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-/** Lines of a list (tools, steps): trimmed, empty ones dropped. */
+const intId = positiveInt;
+/** One line of text without control or invisible characters (see validate.ts). */
+const str = cleanLine;
+/** Lines of a list (tools, steps): cleaned, empty ones dropped. Each step is one paragraph. */
 const lines = (v: unknown) =>
-  (Array.isArray(v) ? v : typeof v === "string" ? v.split("\n") : []).map(str).filter(Boolean);
+  (Array.isArray(v) ? v.slice(0, 200) : typeof v === "string" ? v.split("\n", 200) : []).map(str).filter(Boolean);
 
 type GuideText = { title: string; summary: string; warning: string | null; tools: string[]; steps: string[] };
 type GuideInput = {
@@ -36,18 +33,18 @@ type GuideInput = {
 
 /** Checks a guide from the editor. A language counts as filled in when it has a title. */
 function parseGuide(b: Body): GuideInput | Fail {
-  const categoryId = Number(b.categoryId);
+  const categoryId = positiveInt(b.categoryId) ?? 0;
   const difficulty = Number(b.difficulty);
   const minutes = Number(b.minutes);
-  if (!Number.isInteger(categoryId) || categoryId < 1) return { error: "invalid_guide", field: "category" };
+  if (!categoryId) return { error: "invalid_guide", field: "category" };
   if (![1, 2, 3].includes(difficulty)) return { error: "invalid_guide", field: "difficulty" };
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > 24 * 60) return { error: "invalid_guide", field: "minutes" };
 
-  const raw = (b.translations ?? {}) as Record<string, Body | undefined>;
+  const raw = isPlainObject(b.translations) ? b.translations : {};
   const texts: GuideInput["texts"] = {};
   for (const locale of LOCALES) {
     const t = raw[locale];
-    if (!t) continue;
+    if (!isPlainObject(t)) continue;
     const text: GuideText = {
       title: str(t.title),
       summary: str(t.summary),
@@ -79,7 +76,7 @@ function parseGuide(b: Body): GuideInput | Fail {
 function parseCategory(b: Body): { slug: string; names: Partial<Record<Locale, string>> } | Fail {
   const slug = str(b.slug).toLowerCase();
   if (!SLUG_RE.test(slug) || slug.length > 60) return { error: "invalid_category", field: "slug" };
-  const raw = (b.names ?? {}) as Record<string, unknown>;
+  const raw = isPlainObject(b.names) ? b.names : {};
   const names: Partial<Record<Locale, string>> = {};
   for (const locale of LOCALES) {
     const name = str(raw[locale]);
@@ -336,7 +333,7 @@ export async function adminRoutes(app: FastifyInstance) {
           ],
         }
       : {};
-    const offset = Math.max(Number(req.query.offset) || 0, 0);
+    const offset = queryInt(req.query.offset, 0, 0, 1_000_000);
     const [users, total] = await Promise.all([
       prisma.user.findMany({
         where,

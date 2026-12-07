@@ -7,14 +7,12 @@ import { hashPassword, isValidPassword, verifyPassword } from "../auth/password.
 import { fieldOf, parseIdentifier, verifiedFieldOf } from "../auth/identifier.js";
 import { currentUser, endOtherSessions, endSession, publicUser, requireUser } from "../auth/session.js";
 import { consumeCode, RESEND_AFTER_S, sendCode } from "../auth/codes.js";
+import { cleanLine, positiveInt } from "../validate.js";
 
 type Body = Record<string, unknown>;
 const MAX_SAVED = 500;
 
-const guideId = (raw: string) => {
-  const id = Number(raw);
-  return Number.isInteger(id) && id > 0 ? id : null;
-};
+const guideId = positiveInt;
 
 export async function accountRoutes(app: FastifyInstance) {
   // ---- Profile ----
@@ -31,7 +29,7 @@ export async function accountRoutes(app: FastifyInstance) {
     const data: { name?: string | null; locale?: string } = {};
     if ("name" in b) {
       if (b.name !== null && typeof b.name !== "string") return reply.code(400).send({ error: "bad_request" });
-      data.name = (b.name as string | null)?.trim().slice(0, 60) || null;
+      data.name = cleanLine(b.name).slice(0, 60) || null;
     }
     if (typeof b.locale === "string") data.locale = toLocale(b.locale);
     const updated = await prisma.user.update({ where: { id: user.id }, data });
@@ -164,7 +162,7 @@ export async function accountRoutes(app: FastifyInstance) {
     const user = await requireUser(req, reply);
     if (!user) return reply;
     const raw = Array.isArray(req.body?.ids) ? req.body.ids : [];
-    const ids = [...new Set(raw.filter((n): n is number => Number.isInteger(n) && (n as number) > 0))].slice(0, MAX_SAVED);
+    const ids = [...new Set(raw.slice(0, MAX_SAVED).map(positiveInt).filter((n): n is number => n !== null))];
     if (ids.length) {
       const existing = await prisma.guide.findMany({ where: { id: { in: ids } }, select: { id: true } });
       await prisma.savedGuide.createMany({
@@ -211,7 +209,7 @@ export async function accountRoutes(app: FastifyInstance) {
     if (!id || !tr) return reply.code(404).send({ error: "not_found" });
     const raw = req.body?.done;
     if (!Array.isArray(raw)) return reply.code(400).send({ error: "bad_request" });
-    const done = [...new Set(raw)]
+    const done = [...new Set(raw.slice(0, 200))]
       .filter((n): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) < tr.steps.length)
       .sort((a, b) => a - b);
     const key = { userId_guideId: { userId: user.id, guideId: id } };

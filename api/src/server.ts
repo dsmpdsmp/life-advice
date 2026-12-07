@@ -17,6 +17,9 @@ const app = Fastify({
   logger: true,
   trustProxy: (_address: string, hop: number) => hop < trustedHops,
   bodyLimit: 64 * 1024,
+  // JSON with "__proto__" or "constructor.prototype" keys is rejected (prototype pollution)
+  onProtoPoisoning: "error",
+  onConstructorPoisoning: "error",
 });
 
 await app.register(cors, {
@@ -40,6 +43,31 @@ app.addHook("onRequest", async (req, reply) => {
   if (!req.url.startsWith("/api/") || ["GET", "HEAD", "OPTIONS"].includes(req.method)) return;
   if (!req.headers["content-type"]?.startsWith("application/json")) {
     return reply.code(415).send({ error: "json_required" });
+  }
+});
+
+// Every API response: no MIME sniffing, never framed, nothing cached by shared proxies.
+app.addHook("onSend", async (req, reply) => {
+  if (!req.url.startsWith("/api/")) return;
+  reply.header("X-Content-Type-Options", "nosniff");
+  reply.header("X-Frame-Options", "DENY");
+  reply.header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+  if (!reply.hasHeader("Cache-Control")) reply.header("Cache-Control", "no-store");
+});
+
+// Input shape, before any route runs:
+// - a repeated query parameter (?q=a&q=b) arrives as an array; only the first value is kept,
+//   so every route sees plain strings;
+// - a JSON body must be an object, not an array, string or null.
+app.addHook("preValidation", async (req, reply) => {
+  const query = req.query as Record<string, unknown> | undefined;
+  if (query) {
+    for (const [key, value] of Object.entries(query)) {
+      if (Array.isArray(value)) query[key] = value[0];
+    }
+  }
+  if (req.body !== undefined && (typeof req.body !== "object" || req.body === null || Array.isArray(req.body))) {
+    return reply.code(400).send({ error: "bad_request" });
   }
 });
 
