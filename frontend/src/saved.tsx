@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import type { Advice } from "./api";
+import type { GuideSummary } from "./api";
 
-const KEY = "life-advice:saved";
+const KEY = "life-advice:saved-guides";
 
-function readSaved(): Advice[] {
+function readSaved(): GuideSummary[] {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "[]");
     return Array.isArray(raw) ? raw : [];
@@ -14,16 +14,16 @@ function readSaved(): Advice[] {
 }
 
 type SavedApi = {
-  saved: Advice[];
+  saved: GuideSummary[];
   isSaved: (id: number) => boolean;
-  toggle: (advice: Advice) => void;
+  toggle: (guide: GuideSummary) => void;
 };
 
 const SavedContext = createContext<SavedApi | null>(null);
 
-/** Saved advice lives in localStorage and stays in sync across tabs. */
+/** Saved guides live in localStorage and stay in sync across tabs. */
 export function SavedProvider({ children }: { children: ReactNode }) {
-  const [saved, setSaved] = useState<Advice[]>(readSaved);
+  const [saved, setSaved] = useState<GuideSummary[]>(readSaved);
 
   useEffect(() => {
     const onStorage = (e: StorageEvent) => e.key === KEY && setSaved(readSaved());
@@ -31,11 +31,11 @@ export function SavedProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
-  const toggle = useCallback((advice: Advice) => {
+  const toggle = useCallback((guide: GuideSummary) => {
     setSaved((prev) => {
-      const next = prev.some((a) => a.id === advice.id)
-        ? prev.filter((a) => a.id !== advice.id)
-        : [advice, ...prev];
+      const next = prev.some((a) => a.id === guide.id)
+        ? prev.filter((a) => a.id !== guide.id)
+        : [guide, ...prev];
       localStorage.setItem(KEY, JSON.stringify(next));
       return next;
     });

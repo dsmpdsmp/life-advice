@@ -1,42 +1,52 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+/* Minimal monochrome theme: light by default, dark when the system asks for it */
+:root {
+  --bg: #ffffff;
+  --fg: #141414;
+  --muted: #6e6e6e;
+  --line: #e7e7e5;
+  --subtle: #f5f5f3;
+  --accent: #2f6b4f;
+  --warn: #9a5b13;
+}
 
-  /* «Ночной лес» */
-  --color-forest-950: #0f1a15;
-  --color-forest-900: #14221c;
-  --color-forest-850: #1a2b23;
-  --color-forest-800: #22372d;
-  --color-forest-700: #2f4a3c;
-  --color-forest-600: #4f7a60;
-  --color-sage-400: #8fb39c;
-  --color-sage-200: #bfe0c9;
-  --color-sage-50: #eaf4ec;
-  --color-mint-300: #b6e4c4;
-  --color-mint-400: #9fd8b0;
-  --color-mint-950: #0e2a1a;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121212;
+    --fg: #ececec;
+    --muted: #9b9b9b;
+    --line: #2a2a2a;
+    --subtle: #1b1b1b;
+    --accent: #8fcfa8;
+    --warn: #e0a35c;
+  }
+}
+
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--accent);
+  --color-warn: var(--warn);
 }
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light dark;
   }
   body {
-    @apply bg-forest-900 font-sans text-sage-50 antialiased;
+    @apply bg-bg font-sans text-fg antialiased;
+    font-feature-settings: "cv11", "ss01";
   }
   ::selection {
-    @apply bg-mint-400 text-mint-950;
+    @apply bg-fg text-bg;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-mint-400;
-  }
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
+    @apply outline-2 outline-offset-2 outline-fg;
   }
 }
 
@@ -44,7 +54,7 @@
   *,
   *::before,
   *::after {
-    animation: none !important;
     transition: none !important;
+    animation: none !important;
   }
 }

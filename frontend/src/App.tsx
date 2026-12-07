@@ -5,7 +5,8 @@ import { SavedProvider } from "./saved";
 import { HomePage } from "./pages/HomePage";
 import { TopicsPage } from "./pages/TopicsPage";
 import { TopicPage } from "./pages/TopicPage";
-import { AdvicePage } from "./pages/AdvicePage";
+import { GuidePage } from "./pages/GuidePage";
+import { SearchPage } from "./pages/SearchPage";
 import { SavedPage } from "./pages/SavedPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 
@@ -26,7 +27,8 @@ export default function App() {
           <Route index element={<HomePage />} />
           <Route path="topics" element={<TopicsPage />} />
           <Route path="topics/:slug" element={<TopicPage />} />
-          <Route path="advice/:id" element={<AdvicePage />} />
+          <Route path="guides/:id" element={<GuidePage />} />
+          <Route path="search" element={<SearchPage />} />
           <Route path="saved" element={<SavedPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

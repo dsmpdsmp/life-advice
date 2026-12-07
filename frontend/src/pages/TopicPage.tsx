@@ -1,44 +1,39 @@
 import { Link, useParams } from "react-router";
 import { api } from "../api";
 import { useLoad } from "../hooks";
-import { AdviceList } from "../components/AdviceList";
-import { Chip, ErrorNote, Skeleton } from "../components/ui";
-import { adviceCount } from "./TopicsPage";
+import { GuideList } from "../components/GuideList";
+import { ErrorNote, Skeleton, SkeletonRows, guidesCount } from "../components/ui";
 import { NotFoundPage } from "./NotFoundPage";
 
 export function TopicPage() {
   const { slug = "" } = useParams();
   const categories = useLoad(api.categories, []);
-  const list = useLoad(() => api.list({ category: slug, limit: 100 }), [slug]);
+  const list = useLoad(() => api.guides({ category: slug, limit: 100 }), [slug]);
 
   const category = categories.data?.find((c) => c.slug === slug);
   if (categories.data && !category) return <NotFoundPage />;
 
   return (
     <div>
-      <Link to="/topics" className="text-sm text-sage-400 hover:text-sage-50">
-        ← Все рубрики
+      <Link to="/topics" className="text-sm text-muted hover:text-fg">
+        Разделы
       </Link>
-      <h1 className="mt-3 text-3xl font-semibold">{category?.name ?? " "}</h1>
-      {category && <p className="mt-2 text-sage-400">{adviceCount(category.count)}</p>}
-
-      {categories.data && (
-        <div className="mt-6 flex flex-wrap gap-2">
-          {categories.data.map((c) => (
-            <Chip key={c.slug} to={`/topics/${c.slug}`} active={c.slug === slug}>
-              {c.name}
-            </Chip>
-          ))}
-        </div>
+      {category ? (
+        <>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight">{category.name}</h1>
+          <p className="mt-2 text-muted">{guidesCount(category.count)}</p>
+        </>
+      ) : (
+        <Skeleton className="mt-3 h-9 w-48" />
       )}
 
-      <div className="mt-8">
+      <div className="mt-10">
         {list.error ? (
           <ErrorNote />
         ) : !list.data || list.loading ? (
-          <Skeleton className="h-96 rounded-2xl" />
+          <SkeletonRows />
         ) : (
-          <AdviceList items={list.data.items} showCategory={false} />
+          <GuideList items={list.data.items} showCategory={false} />
         )}
       </div>
     </div>

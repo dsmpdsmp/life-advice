@@ -1,106 +1,34 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router";
-import { api, type Advice } from "../api";
+import { api } from "../api";
 import { useLoad } from "../hooks";
-import { AdviceCard } from "../components/AdviceCard";
-import { AdviceList } from "../components/AdviceList";
-import { ArrowIcon } from "../components/icons";
-import { Chip, ErrorNote, SectionTitle, Skeleton } from "../components/ui";
-
-const today = new Date().toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+import { CategoryList } from "../components/CategoryList";
+import { GuideList } from "../components/GuideList";
+import { SearchBox } from "../components/SearchBox";
+import { ErrorNote, Label, SkeletonRows } from "../components/ui";
 
 export function HomePage() {
-  const daily = useLoad(api.today, []);
   const categories = useLoad(api.categories, []);
-  const latest = useLoad(() => api.list({ limit: 6 }), []);
-
-  const [current, setCurrent] = useState<Advice | null>(null);
-  const [isRandom, setIsRandom] = useState(false);
-  const [loadingNext, setLoadingNext] = useState(false);
-  const [nextError, setNextError] = useState(false);
-
-  useEffect(() => {
-    if (daily.data) setCurrent(daily.data);
-  }, [daily.data]);
-
-  async function next() {
-    setLoadingNext(true);
-    setNextError(false);
-    try {
-      setCurrent(await api.random({ exclude: current?.id }));
-      setIsRandom(true);
-    } catch {
-      setNextError(true);
-    } finally {
-      setLoadingNext(false);
-    }
-  }
+  const latest = useLoad(() => api.guides({ limit: 8 }), []);
 
   return (
-    <div className="space-y-14">
+    <div className="space-y-16">
       <section>
-        {daily.error ? (
-          <ErrorNote />
-        ) : !current ? (
-          <Skeleton className="h-80 rounded-3xl" />
-        ) : (
-          <AdviceCard
-            advice={current}
-            label={isRandom ? "Случайный совет" : `Совет дня · ${today}`}
-            onNext={next}
-            loadingNext={loadingNext}
-          />
-        )}
-        {nextError && <p className="mt-3 text-sm text-sage-400">Не получилось загрузить другой совет. Попробуйте ещё раз.</p>}
-        {isRandom && daily.data && (
-          <button
-            type="button"
-            onClick={() => {
-              setCurrent(daily.data);
-              setIsRandom(false);
-            }}
-            className="mt-3 text-sm text-sage-400 hover:text-sage-50"
-          >
-            Вернуться к совету дня
-          </button>
-        )}
+        <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+          Как починить, заменить и отмыть дома
+        </h1>
+        <p className="mt-3 text-muted">Короткие пошаговые инструкции для бытовых задач.</p>
+        <div className="mt-8">
+          <SearchBox />
+        </div>
       </section>
 
       <section>
-        <SectionTitle>Рубрики</SectionTitle>
-        {categories.error ? (
-          <ErrorNote />
-        ) : !categories.data ? (
-          <Skeleton className="h-9 w-2/3" />
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {categories.data.map((c) => (
-              <Chip key={c.slug} to={`/topics/${c.slug}`}>
-                {c.name}
-                <span className="text-sage-400">{c.count}</span>
-              </Chip>
-            ))}
-          </div>
-        )}
+        <Label>Разделы</Label>
+        {categories.error ? <ErrorNote /> : categories.data ? <CategoryList categories={categories.data} /> : <SkeletonRows rows={3} />}
       </section>
 
       <section>
-        <SectionTitle
-          action={
-            <Link to="/topics" className="inline-flex items-center gap-1 text-sm text-mint-400 hover:text-mint-300">
-              Все советы <ArrowIcon className="size-4" />
-            </Link>
-          }
-        >
-          Свежие советы
-        </SectionTitle>
-        {latest.error ? (
-          <ErrorNote />
-        ) : !latest.data ? (
-          <Skeleton className="h-72 rounded-2xl" />
-        ) : (
-          <AdviceList items={latest.data.items} />
-        )}
+        <Label>Новые инструкции</Label>
+        {latest.error ? <ErrorNote /> : latest.data ? <GuideList items={latest.data.items} /> : <SkeletonRows />}
       </section>
     </div>
   );

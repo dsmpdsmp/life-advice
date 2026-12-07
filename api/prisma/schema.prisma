@@ -9,16 +9,23 @@ datasource db {
 }
 
 model Category {
-  id     Int      @id @default(autoincrement())
-  slug   String   @unique
+  id     Int     @id @default(autoincrement())
+  slug   String  @unique
   name   String
-  advice Advice[]
+  guides Guide[]
 }
 
-model Advice {
+/// A household how-to: what to do, step by step.
+model Guide {
   id         Int      @id @default(autoincrement())
-  text       String
-  details    String?
+  title      String
+  summary    String
+  /// 1 = easy, 2 = medium, 3 = hard
+  difficulty Int      @default(1)
+  minutes    Int
+  warning    String?
+  tools      String[]
+  steps      String[]
   categoryId Int
   category   Category @relation(fields: [categoryId], references: [id])
   createdAt  DateTime @default(now())
