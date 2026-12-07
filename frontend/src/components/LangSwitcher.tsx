@@ -19,7 +19,7 @@ export function LangSwitcher() {
             aria-pressed={lang === l}
             title={LANG_LABELS[l].name}
             aria-label={LANG_LABELS[l].name}
-            className={`py-1 transition-colors ${lang === l ? "font-medium text-fg" : "text-muted hover:text-fg"}`}
+            className={`py-1 transition-colors duration-300 ${lang === l ? "font-medium text-fg" : "text-muted hover:text-fg"}`}
           >
             {LANG_LABELS[l].short}
           </button>

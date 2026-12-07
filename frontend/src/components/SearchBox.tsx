@@ -115,12 +115,12 @@ export function SearchBox({ initial = "", autoFocus = false }: { initial?: strin
         placeholder={t.searchPlaceholder}
         autoComplete="off"
         maxLength={200}
-        className="h-12 w-full rounded-lg border border-line bg-bg pr-4 pl-11 text-base transition-colors duration-200 placeholder:text-muted focus:border-fg focus:outline-none"
+        className="h-12 w-full rounded-lg border border-line bg-bg pr-4 pl-11 text-base transition-colors duration-300 placeholder:text-muted focus:border-fg focus:outline-none"
       />
 
       {shown && (
         <div
-          className={`absolute inset-x-0 top-full z-20 mt-1.5 origin-top animate-pop overflow-hidden rounded-lg border border-line bg-bg shadow-lg transition-opacity duration-200 ${current ? "" : "opacity-70"}`}
+          className={`absolute inset-x-0 top-full z-20 mt-1.5 origin-top animate-pop overflow-hidden rounded-lg border border-line bg-bg shadow-lg transition-opacity duration-300 ${current ? "" : "opacity-70"}`}
         >
           {items.length === 0 ? (
             <p className="px-4 py-3 text-sm text-muted">{t.suggestNone}</p>
@@ -133,7 +133,7 @@ export function SearchBox({ initial = "", autoFocus = false }: { initial?: strin
                       to={`/guides/${g.id}`}
                       onClick={close}
                       onPointerMove={() => setActive(i)}
-                      className={`flex items-baseline gap-4 px-4 py-2.5 transition-colors duration-150 ${i === active ? "bg-subtle" : ""}`}
+                      className={`flex items-baseline gap-4 px-4 py-2.5 transition-colors duration-250 ${i === active ? "bg-subtle" : ""}`}
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block truncate">{g.title}</span>

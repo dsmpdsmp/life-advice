@@ -99,7 +99,7 @@ export function Button({
     <button
       type="submit"
       disabled={busy || props.disabled}
-      className={`inline-flex h-11 items-center justify-center rounded-lg px-5 text-sm font-medium transition duration-200 active:scale-[0.98] disabled:opacity-60 ${styles} ${className}`}
+      className={`inline-flex h-11 items-center justify-center rounded-lg px-5 text-sm font-medium transition duration-300 ease-out active:scale-[0.98] disabled:opacity-60 ${styles} ${className}`}
       {...props}
     >
       {children}

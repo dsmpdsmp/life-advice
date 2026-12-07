@@ -154,7 +154,7 @@ export function GuidePage() {
                   className="group flex w-full gap-4 py-4 text-left"
                 >
                   <span
-                    className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums transition-colors duration-200 ${
+                    className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums transition-colors duration-300 ${
                       isDone ? "border-accent bg-accent text-bg" : "border-line text-muted group-hover:border-muted"
                     }`}
                   >
@@ -166,7 +166,7 @@ export function GuidePage() {
                       i + 1
                     )}
                   </span>
-                  <span className={`leading-relaxed transition-colors duration-300 ${isDone ? "text-muted line-through" : ""}`}>
+                  <span className={`leading-relaxed transition-colors duration-500 ${isDone ? "text-muted line-through" : ""}`}>
                     {step}
                   </span>
                 </button>

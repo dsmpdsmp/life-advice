@@ -8,7 +8,7 @@ import { BookmarkIcon, UserIcon } from "./icons";
 import { LangSwitcher } from "./LangSwitcher";
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `flex items-center text-sm whitespace-nowrap transition-colors ${isActive ? "text-fg" : "text-muted hover:text-fg"}`;
+  `flex items-center text-sm whitespace-nowrap transition-colors duration-300 ${isActive ? "text-fg" : "text-muted hover:text-fg"}`;
 
 export function Layout() {
   const { t } = useI18n();
