@@ -66,6 +66,23 @@ docker compose up -d --build    # пересобрать после измене
 Контейнеры перезапускаются сами после перезагрузки ПК, если в Docker Desktop включено
 «Start Docker Desktop when you sign in».
 
+## Быстрая ссылка без домена
+
+Сайт можно открыть из интернета за минуту, без домена и аккаунта Cloudflare:
+
+```powershell
+docker compose --profile quick up -d
+```
+
+Ссылку вида `https://<слова>.trycloudflare.com` покажет команда:
+
+```powershell
+docker compose logs quick-tunnel | Select-String trycloudflare
+```
+
+Ссылка меняется при каждом перезапуске контейнера `quick-tunnel` (и ПК). Для постоянного адреса — вариант ниже.
+В .env для работы через туннель должны стоять COOKIE_SECURE=true и TRUST_PROXY_HOPS=2.
+
 ## Публикация в интернет (Cloudflare Tunnel)
 
 Порты на роутере открывать не нужно, белый IP не нужен, HTTPS бесплатный.

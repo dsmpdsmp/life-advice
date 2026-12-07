@@ -56,5 +56,16 @@ services:
       - web
     profiles: ["tunnel"]
 
+  # Быстрая ссылка без домена и аккаунта: https://<случайные-слова>.trycloudflare.com
+  # Запуск: docker compose --profile quick up -d; ссылка — в docker compose logs quick-tunnel.
+  # Ссылка меняется при каждом перезапуске этого контейнера.
+  quick-tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://web:80
+    depends_on:
+      - web
+    profiles: ["quick"]
+
 volumes:
   db-data:
