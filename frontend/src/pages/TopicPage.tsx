@@ -3,6 +3,7 @@ import { api } from "../api";
 import { useLoad } from "../hooks";
 import { useI18n } from "../i18n";
 import { GuideList } from "../components/GuideList";
+import { CategoryTile } from "../components/CategoryIcon";
 import { ErrorNote, Skeleton, SkeletonRows } from "../components/ui";
 import { NotFoundPage } from "./NotFoundPage";
 
@@ -21,10 +22,13 @@ export function TopicPage() {
         {t.navTopics}
       </Link>
       {category && !categories.loading ? (
-        <>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">{category.name}</h1>
-          <p className="mt-2 text-muted">{t.guidesCount(category.count)}</p>
-        </>
+        <div className="mt-3 flex items-center gap-4">
+          <CategoryTile slug={category.slug} size="lg" />
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight">{category.name}</h1>
+            <p className="mt-1 text-muted">{t.guidesCount(category.count)}</p>
+          </div>
+        </div>
       ) : (
         <Skeleton className="mt-3 h-9 w-48" />
       )}
