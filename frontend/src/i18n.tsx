@@ -18,6 +18,7 @@ type Dict = {
   langLabel: string;
   themeToDark: string;
   themeToLight: string;
+  skipToContent: string;
   homeTitle: string;
   homeSubtitle: string;
   homePopular: string;
@@ -69,6 +70,7 @@ const dicts: Record<Lang, Dict> = {
     langLabel: "Язык",
     themeToDark: "Тёмная тема",
     themeToLight: "Светлая тема",
+    skipToContent: "Перейти к содержанию",
     homeTitle: "Как починить, заменить и отмыть дома",
     homeSubtitle: "Короткие пошаговые инструкции для бытовых задач.",
     homePopular: "Популярные инструкции",
@@ -109,6 +111,7 @@ const dicts: Record<Lang, Dict> = {
     langLabel: "Language",
     themeToDark: "Dark theme",
     themeToLight: "Light theme",
+    skipToContent: "Skip to content",
     homeTitle: "Fix, replace and clean things at home",
     homeSubtitle: "Short step-by-step guides for everyday household jobs.",
     homePopular: "Popular guides",
@@ -149,6 +152,7 @@ const dicts: Record<Lang, Dict> = {
     langLabel: "Тіл",
     themeToDark: "Қараңғы тақырып",
     themeToLight: "Ашық тақырып",
+    skipToContent: "Мазмұнға өту",
     homeTitle: "Үйде жөндеу, ауыстыру және тазалау",
     homeSubtitle: "Тұрмыстық істерге арналған қысқа қадамдық нұсқаулықтар.",
     homePopular: "Танымал нұсқаулықтар",

@@ -41,3 +41,45 @@ export const UserIcon = ({ className }: P) => (
     <path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" />
   </svg>
 );
+
+export const GridIcon = ({ className }: P) => (
+  <svg {...base} className={className}>
+    <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+    <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+    <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+    <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
+  </svg>
+);
+
+export const ShieldIcon = ({ className }: P) => (
+  <svg {...base} className={className}>
+    <path d="M12 3.5 5 6v5.5c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6l-7-2.5Z" />
+    <path d="m9.5 12 1.8 1.8 3.4-3.6" />
+  </svg>
+);
+
+export const ChevronDownIcon = ({ className }: P) => (
+  <svg {...base} className={className}>
+    <path d="m7 10 5 5 5-5" />
+  </svg>
+);
+
+export const CheckIcon = ({ className }: P) => (
+  <svg {...base} className={className}>
+    <path d="m5.5 12.5 4 4 9-9" />
+  </svg>
+);
+
+export const GlobeIcon = ({ className }: P) => (
+  <svg {...base} className={className}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5Z" />
+  </svg>
+);
+
+/** The site's mark: a small house with a leaf-like roof line. */
+export const LogoMark = ({ className }: P) => (
+  <svg {...base} strokeWidth={1.9} className={className}>
+    <path d="M5 11 12 5l7 6v8a1 1 0 0 1-1 1h-3.5v-5h-5v5H6a1 1 0 0 1-1-1v-8Z" />
+  </svg>
+);
