@@ -1,7 +1,11 @@
 @import "tailwindcss";
 
-/* Minimal monochrome theme: light by default, dark when the system asks for it */
+/*
+ * Minimal monochrome theme. public/theme.js sets data-theme="light" or "dark" on <html>
+ * before the first paint: the visitor's choice from the header button, otherwise the system's.
+ */
 :root {
+  color-scheme: light;
   --bg: #ffffff;
   --fg: #141414;
   --muted: #6e6e6e;
@@ -13,17 +17,29 @@
   --chart: #008a17;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #121212;
-    --fg: #ececec;
-    --muted: #9b9b9b;
-    --line: #2a2a2a;
-    --subtle: #1b1b1b;
-    --accent: #8fcfa8;
-    --warn: #e0a35c;
-    --chart: #0aac23;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121212;
+  --fg: #ececec;
+  --muted: #9b9b9b;
+  --line: #2a2a2a;
+  --subtle: #1b1b1b;
+  --accent: #8fcfa8;
+  --warn: #e0a35c;
+  --chart: #0aac23;
+}
+
+/* While switching themes, colors cross-fade instead of snapping */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition:
+    background-color 450ms ease,
+    border-color 450ms ease,
+    color 450ms ease,
+    fill 450ms ease,
+    stroke 450ms ease !important;
 }
 
 @theme inline {
@@ -42,6 +58,7 @@
   --animate-rise: rise-in 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-pop: pop-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-tick: tick 450ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-spin-in: spin-in 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes page-in {
@@ -60,6 +77,12 @@
   from {
     opacity: 0;
     transform: translateY(-6px) scale(0.98);
+  }
+}
+@keyframes spin-in {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
   }
 }
 @keyframes tick {
@@ -88,9 +111,6 @@
 }
 
 @layer base {
-  html {
-    color-scheme: light dark;
-  }
   body {
     @apply bg-bg font-sans text-fg antialiased;
     font-feature-settings: "cv11", "ss01";

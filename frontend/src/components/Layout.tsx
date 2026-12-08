@@ -6,6 +6,7 @@ import { useAuth } from "../auth";
 import { useAccountT } from "../i18n-account";
 import { BookmarkIcon, UserIcon } from "./icons";
 import { LangSwitcher } from "./LangSwitcher";
+import { ThemeToggle } from "./ThemeToggle";
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center text-sm whitespace-nowrap transition-colors duration-300 ${isActive ? "text-fg" : "text-muted hover:text-fg"}`;
@@ -53,6 +54,7 @@ export function Layout() {
               </NavLink>
             )}
             <LangSwitcher />
+            <ThemeToggle />
           </nav>
         </div>
       </header>
