@@ -85,8 +85,37 @@ docker compose --profile quick up -d
 docker compose logs quick-tunnel | Select-String trycloudflare
 ```
 
-Ссылка меняется при каждом перезапуске контейнера `quick-tunnel` (и ПК). Для постоянного адреса — вариант ниже.
+Ссылка меняется при каждом перезапуске контейнера `quick-tunnel` (и ПК). Для постоянного адреса — варианты ниже.
 В .env для работы через туннель должны стоять COOKIE_SECURE=true и TRUST_PROXY_HOPS=2.
+
+## Постоянная ссылка без домена (Tailscale Funnel)
+
+Бесплатный постоянный адрес вида `https://lifeadvice.<имя-сети>.ts.net`, домен покупать не нужно.
+Подходит и для мобильного приложения. [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel)
+есть на бесплатном тарифе Personal (он для некоммерческого использования); Funnel пока в статусе бета,
+и у него есть ограничения по трафику, которые нельзя настроить.
+
+1. Установите [Tailscale для Windows](https://tailscale.com/download/windows) и войдите
+   (подойдёт аккаунт Google, Microsoft или GitHub).
+2. В [списке устройств](https://login.tailscale.com/admin/machines) откройте меню «…» у этого ПК:
+   - Edit machine name — впишите `lifeadvice`. Имя станет частью адреса, поэтому задайте его
+     до сборки мобильного приложения: адрес вшивается в приложение.
+   - Disable key expiry — иначе примерно через полгода ПК выйдет из сети Tailscale и ссылка перестанет работать.
+3. В разделе [DNS](https://login.tailscale.com/admin/dns) включите HTTPS Certificates.
+4. Откройте сайт в интернет (8080 — порт из `WEB_PORT`):
+
+   ```powershell
+   tailscale funnel --bg 8080
+   ```
+
+   Команда напечатает адрес сайта. Если Tailscale попросит что-то включить (HTTPS или Funnel),
+   он покажет ссылку: откройте её, подтвердите и повторите команду. С `--bg` Funnel работает в фоне и сам включается
+   после перезагрузки.
+5. В .env поставьте COOKIE_SECURE=true и TRUST_PROXY_HOPS=2 (перед API теперь два прокси: Tailscale и nginx)
+   и примените: `docker compose up -d`.
+
+Проверить: `tailscale funnel status`. Выключить: `tailscale funnel reset`.
+Сайт работает, пока включён ПК и запущен Docker Desktop.
 
 ## Публикация в интернет (Cloudflare Tunnel)
 
@@ -110,8 +139,10 @@ docker compose logs quick-tunnel | Select-String trycloudflare
 Приложения — это тот же сайт из `frontend/`, упакованный в нативную оболочку
 [Capacitor](https://capacitorjs.com). Страницы лежат внутри приложения, а за инструкциями,
 входом и сохранёнными приложение ходит в API опубликованного сайта. Поэтому сначала сайт
-должен работать в интернете по постоянному HTTPS-адресу: подойдёт свой домен через
-Cloudflare Tunnel (см. выше). Ссылка `trycloudflare.com` не подходит: она меняется при каждом запуске.
+должен работать в интернете по постоянному HTTPS-адресу: бесплатный адрес Tailscale Funnel
+или свой домен через Cloudflare Tunnel (см. выше). Ссылка `trycloudflare.com` не подходит:
+она меняется при каждом запуске. Приложение работает, пока работает сервер: если сайт запущен
+на вашем ПК, при выключенном ПК приложение не загрузит инструкции.
 
 Что нужно:
 
@@ -127,7 +158,8 @@ Cloudflare Tunnel (см. выше). Ссылка `trycloudflare.com` не под
    copy .env.mobile.example .env.mobile
    ```
 
-   В `.env.mobile` впишите `VITE_SERVER_URL=https://ваш-домен` (без `/` в конце).
+   В `.env.mobile` впишите адрес сайта без `/` в конце, например
+   `VITE_SERVER_URL=https://lifeadvice.<имя-сети>.ts.net`.
 3. Соберите сайт и перенесите его в проекты приложений:
 
    ```powershell
