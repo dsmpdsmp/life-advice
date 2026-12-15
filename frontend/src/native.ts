@@ -1,3 +1,4 @@
+import { App } from "@capacitor/app";
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 
 /**
@@ -24,4 +25,11 @@ if (isNative) {
     }).catch(() => undefined);
   sync();
   new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+
+  // Android back button: back through the visited pages; on the first page the app goes to the
+  // background like other Android apps (without this the button would close or do nothing).
+  App.addListener("backButton", ({ canGoBack }) => {
+    if (canGoBack) window.history.back();
+    else App.minimizeApp().catch(() => undefined);
+  });
 }
