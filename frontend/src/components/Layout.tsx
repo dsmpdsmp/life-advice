@@ -42,7 +42,7 @@ function NavItem({
       aria-label={label}
       title={label}
       className={({ isActive }) =>
-        `relative flex h-8 items-center gap-1.5 rounded-full px-2.5 text-sm whitespace-nowrap transition-colors duration-300 ${
+        `relative flex h-8 items-center gap-1.5 rounded-full px-2.5 text-sm max-sm:px-2 whitespace-nowrap transition-colors duration-300 ${
           isActive ? "bg-subtle font-medium text-fg" : "text-muted hover:bg-subtle hover:text-fg"
         } ${className}`
       }
@@ -81,7 +81,7 @@ export function Layout() {
   const showSearch = pathname !== "/" && !pathname.startsWith("/search");
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
       <a
         href="#main"
         className="sr-only z-50 rounded-lg bg-fg px-4 py-2 text-sm text-bg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -90,7 +90,7 @@ export function Layout() {
       </a>
 
       <header
-        className={`sticky top-0 z-30 border-b bg-bg/80 backdrop-blur-md transition-[border-color,box-shadow] duration-300 ${
+        className={`sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] bg-bg/80 backdrop-blur-md transition-[border-color,box-shadow] duration-300 ${
           scrolled ? "border-line shadow-[0_1px_12px_rgb(0_0_0/0.04)]" : "border-transparent"
         }`}
       >
@@ -148,9 +148,12 @@ export function Layout() {
               ) : (
                 <NavLink
                   to="/login"
-                  className="ml-1 flex h-8 items-center rounded-full bg-fg px-3.5 text-sm font-medium whitespace-nowrap text-bg transition-[opacity,transform] duration-300 hover:opacity-85 active:scale-[0.97]"
+                  title={a.navLogin}
+                  className="ml-1 flex h-8 items-center justify-center rounded-full bg-fg px-3.5 text-sm font-medium whitespace-nowrap text-bg transition-[opacity,transform] duration-300 hover:opacity-85 active:scale-[0.97] max-sm:w-8 max-sm:px-0"
                 >
-                  {a.navLogin}
+                  {/* Icon only on phones, like the other header buttons: the text doesn't fit there */}
+                  <UserIcon className="size-[18px] sm:hidden" />
+                  <span className="max-sm:sr-only">{a.navLogin}</span>
                 </NavLink>
               ))}
           </div>

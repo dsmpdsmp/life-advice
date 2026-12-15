@@ -6,12 +6,14 @@
 Три языка: русский, английский и казахский (переключатель RU / EN / KZ в шапке).
 Аккаунты по почте или телефону: сохранённые инструкции и отмеченные шаги синхронизируются между устройствами.
 Админ-панель: инструкции и разделы, пользователи, статистика.
+Мобильные приложения для iOS и Android из того же кода (Capacitor).
 
 | Часть | Технологии |
 |---|---|
 | Фронтенд | React 19, Vite, TypeScript, Tailwind CSS 4, React Router |
 | Бэкенд | Node.js 24, Fastify 5, Prisma 7 |
 | База | PostgreSQL 17 |
+| Мобильные приложения | Capacitor 9: iOS и Android |
 | Запуск | Docker Compose: `db`, `api`, `web` (nginx), `tunnel` (Cloudflare, по желанию) |
 
 ```
@@ -27,6 +29,9 @@ life-advice/
 │       ├── seed.ts
 │       └── content/     # стартовые инструкции: structure.ts + ru.ts, en.ts, kk.ts
 ├── frontend/            # React + Tailwind, nginx.conf; тексты в src/i18n.tsx и src/i18n-account.ts
+│   ├── android/         # проект Android Studio (Capacitor)
+│   ├── ios/             # проект Xcode (Capacitor)
+│   └── assets/          # исходники иконки и заставки приложения
 ├── docker-compose.yml
 └── .env.example
 ```
@@ -99,6 +104,70 @@ docker compose logs quick-tunnel | Select-String trycloudflare
    ```
 
 Сайт работает, пока включён ПК и запущен Docker Desktop.
+
+## Мобильное приложение (iOS и Android)
+
+Приложения — это тот же сайт из `frontend/`, упакованный в нативную оболочку
+[Capacitor](https://capacitorjs.com). Страницы лежат внутри приложения, а за инструкциями,
+входом и сохранёнными приложение ходит в API опубликованного сайта. Поэтому сначала сайт
+должен работать в интернете по постоянному HTTPS-адресу: подойдёт свой домен через
+Cloudflare Tunnel (см. выше). Ссылка `trycloudflare.com` не подходит: она меняется при каждом запуске.
+
+Что нужно:
+
+- Node.js 24 или новее (этого требует Capacitor);
+- для Android — [Android Studio](https://developer.android.com/studio);
+- для iOS — Mac с Xcode: собрать iOS-приложение на Windows или Linux нельзя.
+
+1. В `.env` сервера поставьте `COOKIE_SECURE=true`: сайт открывается по HTTPS.
+2. Укажите адрес сайта для приложений:
+
+   ```powershell
+   cd frontend
+   copy .env.mobile.example .env.mobile
+   ```
+
+   В `.env.mobile` впишите `VITE_SERVER_URL=https://ваш-домен` (без `/` в конце).
+3. Соберите сайт и перенесите его в проекты приложений:
+
+   ```powershell
+   npm install
+   npm run build:mobile
+   ```
+
+   Без правильного `VITE_SERVER_URL` сборка остановится с подсказкой.
+4. Откройте проект и запустите на телефоне или эмуляторе кнопкой Run:
+
+   ```powershell
+   npm run android   # Android Studio
+   npm run ios       # Xcode, только на Mac
+   ```
+
+После любых изменений в `frontend/src` снова выполните `npm run build:mobile`.
+
+**Что отличается от сайта.** Запросы к API идут через нативный HTTP телефона
+(`CapacitorHttp`), поэтому CORS настраивать не нужно, а cookie входа хранит система.
+«Скопировать ссылку» на инструкции даёт адрес на сайте, а не внутри приложения.
+Цвет значков статус-бара следует за темой сайта, отступы учитывают вырез экрана.
+
+**Идентификатор приложения** — `kz.lifeadvice.app` (`frontend/capacitor.config.ts`).
+Если нужен другой, смените его до первой публикации в магазинах: после публикации его не поменять.
+Его нужно поменять и в нативных проектах: `applicationId` и `namespace` в `frontend/android/app/build.gradle`
+(и папку `MainActivity.java` под новый пакет), Bundle Identifier в Xcode.
+
+**Иконка и заставка** собраны из `frontend/assets/`. Поменяли картинки — пересоздайте их:
+
+```powershell
+npx @capacitor/assets generate --iconBackgroundColor "#141414" --iconBackgroundColorDark "#141414" --splashBackgroundColor "#ffffff" --splashBackgroundColorDark "#121212"
+```
+
+Команда заодно создаёт иконки для веб-приложения (`frontend/icons/` и `frontend/public/manifest.webmanifest`):
+сайт их не использует, удалите их.
+
+**Публикация.** Google Play: в Android Studio Build → Generate Signed App Bundle, затем загрузка
+в Play Console (нужен аккаунт разработчика Google Play). App Store: в Xcode Product → Archive,
+затем App Store Connect (нужна платная подписка Apple Developer Program).
+Ключ подписи Android храните отдельно от репозитория: без него не выпустить обновление.
 
 ## Разработка без Docker
 

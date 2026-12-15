@@ -1,4 +1,5 @@
 import type { Lang } from "./i18n";
+import { SERVER } from "./native";
 
 export type Category = { slug: string; name: string; count: number };
 
@@ -22,7 +23,7 @@ export type Guide = GuideSummary & {
 async function get<T>(path: string, params: Record<string, string | number | undefined>): Promise<T> {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") q.set(k, String(v));
-  const res = await fetch(`/api${path}?${q}`);
+  const res = await fetch(`${SERVER}/api${path}?${q}`);
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
   return res.json() as Promise<T>;
 }
@@ -49,7 +50,7 @@ export class ApiError extends Error {
 export async function send<T>(method: "POST" | "PUT" | "PATCH" | "DELETE" | "GET", path: string, body: unknown = {}): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, {
+    res = await fetch(`${SERVER}/api${path}`, {
       method,
       credentials: "same-origin",
       headers: method === "GET" ? {} : { "Content-Type": "application/json" },

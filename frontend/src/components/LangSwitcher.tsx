@@ -62,7 +62,7 @@ export function LangSwitcher() {
       >
         <GlobeIcon className="size-4" />
         <span className="font-medium">{LANG_LABELS[lang].short}</span>
-        <ChevronDownIcon className={`size-3.5 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
+        <ChevronDownIcon className={`size-3.5 transition-transform max-sm:hidden duration-300 ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (

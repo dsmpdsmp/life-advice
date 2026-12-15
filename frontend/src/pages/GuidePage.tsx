@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { api, send } from "../api";
+import { pageUrl } from "../native";
 import { useAuth } from "../auth";
 import { useLoad } from "../hooks";
 import { useI18n } from "../i18n";
@@ -73,11 +74,11 @@ export function GuidePage() {
 
   async function copyLink() {
     try {
-      await navigator.clipboard.writeText(location.href);
+      await navigator.clipboard.writeText(pageUrl());
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      window.prompt(t.linkPrompt, location.href);
+      window.prompt(t.linkPrompt, pageUrl());
     }
   }
 
