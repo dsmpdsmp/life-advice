@@ -1,6 +1,11 @@
+import { Link } from "react-router";
 import { api } from "../api";
 import { useLoad } from "../hooks";
 import { useI18n } from "../i18n";
+import { useRenovationT } from "../i18n-renovation";
+import { RENOVATION } from "../renovation";
+import { CategoryTile } from "../components/CategoryIcon";
+import { ChevronRightIcon } from "../components/icons";
 import { CategoryList } from "../components/CategoryList";
 import { GuideList } from "../components/GuideList";
 import { SearchBox } from "../components/SearchBox";
@@ -10,6 +15,8 @@ export function HomePage() {
   const { lang, t } = useI18n();
   const categories = useLoad(() => api.categories(lang), [lang]);
   const popular = useLoad(() => api.guides(lang, { sort: "popular", limit: 8 }), [lang]);
+  const r = useRenovationT();
+  const hasRenovation = categories.data?.some((c) => c.slug === RENOVATION);
 
   return (
     <div className="space-y-16">
@@ -20,6 +27,23 @@ export function HomePage() {
           <SearchBox />
         </div>
       </section>
+
+      {hasRenovation && (
+        <Link
+          to="/topics/renovation"
+          className="group flex animate-rise items-center gap-4 rounded-2xl border border-line p-5 transition-[border-color,transform] duration-300 hover:border-fg active:scale-[0.99]"
+        >
+          <CategoryTile slug={RENOVATION} size="lg" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">{r.homeTitle}</span>
+            <span className="mt-1 block text-sm leading-relaxed text-muted">{r.homeNote}</span>
+          </span>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-fg text-bg transition-transform duration-300 group-hover:translate-x-0.5">
+            <ChevronRightIcon className="size-5" />
+            <span className="sr-only">{r.homeCta}</span>
+          </span>
+        </Link>
+      )}
 
       <section>
         <Label>{t.navTopics}</Label>

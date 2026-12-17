@@ -8,6 +8,8 @@ import { useI18n } from "../i18n";
 import { useDisclaimer } from "../i18n-disclaimer";
 import { useSaved } from "../saved";
 import { BookmarkIcon } from "../components/icons";
+import { RenovationStageBar } from "../components/RenovationStageBar";
+import { RENOVATION } from "../renovation";
 import { Skeleton, SkeletonRows } from "../components/ui";
 import { NotFoundPage } from "./NotFoundPage";
 
@@ -179,6 +181,8 @@ export function GuidePage() {
         </ol>
         <p className="mt-3 text-sm text-muted">{t.stepsHint}</p>
       </section>
+
+      {g.category.slug === RENOVATION && <RenovationStageBar slug={g.slug} />}
 
       <aside className="mt-12 rounded-xl bg-subtle px-4 py-3.5 text-sm leading-relaxed text-muted">
         {dc.guideNote}{" "}

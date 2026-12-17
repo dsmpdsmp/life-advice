@@ -1,4 +1,5 @@
 import type { LocaleContent } from "./structure.js";
+import { renovationRu } from "./renovation.ru.js";
 
 export const ru: LocaleContent = {
   categories: {
@@ -12,7 +13,8 @@ export const ru: LocaleContent = {
     furniture: "Мебель и мелкий ремонт",
     kitchen: "Кухня",
     heating: "Отопление и климат",
-    safety: "Безопасность"
+    safety: "Безопасность",
+    renovation: "Ремонт квартиры"
   },
   guides: {
     "toilet-running": {
@@ -1558,6 +1560,7 @@ export const ru: LocaleContent = {
         "Нажмите на рычаг и водите струёй из стороны в сторону, пока огонь не погаснет. Порошка хватает всего на 10 секунд, поэтому не тратьте его зря.",
         "Проветрите помещение и вызовите пожарных, даже если огонь потушен: возгорание может продолжаться внутри прибора или стены."
       ]
-    }
-  }
+    },
+    ...renovationRu,
+  },
 };

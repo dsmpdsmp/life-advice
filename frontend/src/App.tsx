@@ -7,6 +7,7 @@ import { AuthProvider } from "./auth";
 import { HomePage } from "./pages/HomePage";
 import { TopicsPage } from "./pages/TopicsPage";
 import { TopicPage } from "./pages/TopicPage";
+import { RenovationPage } from "./pages/RenovationPage";
 import { GuidePage } from "./pages/GuidePage";
 import { SearchPage } from "./pages/SearchPage";
 import { SavedPage } from "./pages/SavedPage";
@@ -42,6 +43,8 @@ export default function App() {
           <Route element={<Layout />}>
             <Route index element={<HomePage />} />
             <Route path="topics" element={<TopicsPage />} />
+            {/* The renovation section has its own page with a planner */}
+            <Route path="topics/renovation" element={<RenovationPage />} />
             <Route path="topics/:slug" element={<TopicPage />} />
             <Route path="guides/:id" element={<GuidePage />} />
             <Route path="search" element={<SearchPage />} />

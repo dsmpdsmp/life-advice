@@ -87,6 +87,14 @@ const paths: Record<string, ReactNode> = {
       <path d="m9 12 2.2 2.2L15.5 10" />
     </>
   ),
+  // Ремонт квартиры: a paint roller
+  renovation: (
+    <>
+      <rect x="4" y="3.5" width="13" height="5" rx="1.5" />
+      <path d="M17 6h2.5v4.5H11V14" />
+      <rect x="9.5" y="14" width="3" height="6.5" rx="1" />
+    </>
+  ),
 };
 
 // Any other section: a house

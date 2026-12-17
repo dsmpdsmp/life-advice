@@ -1,4 +1,5 @@
 import type { LocaleContent } from "./structure.js";
+import { renovationUk } from "./renovation.uk.js";
 
 export const uk: LocaleContent = {
   categories: {
@@ -13,6 +14,7 @@ export const uk: LocaleContent = {
     kitchen: "Кухня",
     heating: "Опалення і клімат",
     safety: "Безпека",
+    renovation: "Ремонт квартири",
   },
   guides: {
     "toilet-running": {
@@ -1347,5 +1349,6 @@ export const uk: LocaleContent = {
         "Провітріть приміщення й викличте пожежників, навіть якщо вогонь погашено: займання може тривати всередині приладу або стіни.",
       ],
     },
+    ...renovationUk,
   },
 };

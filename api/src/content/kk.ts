@@ -1,4 +1,5 @@
 import type { LocaleContent } from "./structure.js";
+import { renovationKk } from "./renovation.kk.js";
 
 export const kk: LocaleContent = {
   categories: {
@@ -13,6 +14,7 @@ export const kk: LocaleContent = {
     kitchen: "Ас үй",
     heating: "Жылыту және ауа",
     safety: "Қауіпсіздік",
+    renovation: "Пәтер жөндеу",
   },
   guides: {
     "toilet-running": {
@@ -1343,5 +1345,6 @@ export const kk: LocaleContent = {
         "Бөлмені желдетіп, от сөнсе де, өрт сөндірушілерді шақырыңыз: өрт құрылғының немесе қабырғаның ішінде жалғасуы мүмкін.",
       ],
     },
+    ...renovationKk,
   },
 };

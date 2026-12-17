@@ -1,4 +1,5 @@
 import type { LocaleContent } from "./structure.js";
+import { renovationEn } from "./renovation.en.js";
 
 export const en: LocaleContent = {
   categories: {
@@ -13,6 +14,7 @@ export const en: LocaleContent = {
     kitchen: "Kitchen",
     heating: "Heating and air",
     safety: "Safety",
+    renovation: "Flat renovation",
   },
   guides: {
     "toilet-running": {
@@ -1321,5 +1323,6 @@ export const en: LocaleContent = {
         "Air the room and call the fire service even if the fire is out: it can keep smoldering inside the appliance or wall.",
       ],
     },
+    ...renovationEn,
   },
 };

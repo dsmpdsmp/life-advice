@@ -148,10 +148,34 @@ export const structure = [
       { slug: "fire-extinguisher", difficulty: 1, minutes: 5 },
     ],
   },
+  {
+    // Flat renovation, stage by stage. The site's planner (frontend/src/renovation.ts) knows their order.
+    slug: "renovation",
+    guides: [
+      { slug: "reno-plan", difficulty: 1, minutes: 480 },
+      { slug: "reno-demolition", difficulty: 2, minutes: 960 },
+      { slug: "reno-electrics-rough", difficulty: 3, minutes: 1440 },
+      { slug: "reno-plumbing-rough", difficulty: 3, minutes: 960 },
+      { slug: "reno-windows", difficulty: 2, minutes: 480 },
+      { slug: "reno-plaster", difficulty: 3, minutes: 1440 },
+      { slug: "reno-screed", difficulty: 3, minutes: 960 },
+      { slug: "reno-waterproofing", difficulty: 2, minutes: 480 },
+      { slug: "reno-ceiling", difficulty: 2, minutes: 960 },
+      { slug: "reno-tile", difficulty: 3, minutes: 1440 },
+      { slug: "reno-putty", difficulty: 2, minutes: 1440 },
+      { slug: "reno-walls-finish", difficulty: 2, minutes: 960 },
+      { slug: "reno-floor", difficulty: 2, minutes: 960 },
+      { slug: "reno-doors", difficulty: 2, minutes: 480 },
+      { slug: "reno-electrics-finish", difficulty: 2, minutes: 480 },
+      { slug: "reno-plumbing-finish", difficulty: 2, minutes: 480 },
+      { slug: "reno-final", difficulty: 1, minutes: 480 },
+    ],
+  },
 ] as const;
 
 export type CategorySlug = (typeof structure)[number]["slug"];
 export type GuideSlug = (typeof structure)[number]["guides"][number]["slug"];
+export type RenovationSlug = Extract<(typeof structure)[number], { slug: "renovation" }>["guides"][number]["slug"];
 
 export type GuideText = {
   title: string;
