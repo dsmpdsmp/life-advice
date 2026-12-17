@@ -9,6 +9,7 @@ import { useAccountT } from "../i18n-account";
 import { BookmarkIcon, GridIcon, LogoMark, SearchIcon, ShieldIcon, UserIcon } from "./icons";
 import { LangSwitcher } from "./LangSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
+import { Wordmark } from "./Wordmark";
 
 /** True once the page is scrolled a little: the header then gets its border and shadow. */
 function useScrolled() {
@@ -99,7 +100,7 @@ export function Layout() {
             <span className="flex size-7 items-center justify-center rounded-lg bg-fg text-bg transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105">
               <LogoMark className="size-4" />
             </span>
-            <span className="font-semibold tracking-tight max-[380px]:hidden">life advice</span>
+            <Wordmark className="max-[380px]:hidden" />
           </Link>
 
           <nav className="flex items-center gap-0.5 sm:gap-1">
