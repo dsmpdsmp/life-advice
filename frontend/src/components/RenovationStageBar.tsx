@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import { useRenovationT } from "../i18n-renovation";
+import { useFeaturesT } from "../i18n-features";
 import { useRenovationStages } from "../pages/RenovationPage";
 import { markDone, markUndone, useRenovationProgress } from "../renovation";
 import { Button, TextButton } from "./form";
@@ -11,6 +12,7 @@ import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
  */
 export function RenovationStageBar({ slug }: { slug: string }) {
   const r = useRenovationT();
+  const f = useFeaturesT();
   const navigate = useNavigate();
   const { stages } = useRenovationStages();
   const { done, setDone } = useRenovationProgress();
@@ -27,9 +29,14 @@ export function RenovationStageBar({ slug }: { slug: string }) {
         <p className="text-sm text-muted">
           {r.stageOf(stage.n, stages.length)} · {r.phases[stage.phase]}
         </p>
-        <Link to="/topics/renovation" className="soft-underline text-sm">
-          {r.planLink}
-        </Link>
+        <span className="flex gap-4">
+          <Link to="/calculator" className="soft-underline text-sm text-muted hover:text-fg">
+            {f.calc.title}
+          </Link>
+          <Link to="/topics/renovation" className="soft-underline text-sm">
+            {r.planLink}
+          </Link>
+        </span>
       </div>
 
       <div className="mt-4">

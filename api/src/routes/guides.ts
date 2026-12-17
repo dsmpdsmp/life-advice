@@ -1,8 +1,27 @@
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { prisma } from "../db.js";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "../content/structure.js";
 import { searchGuides } from "../search.js";
-import { isSlug, positiveInt, queryInt } from "../validate.js";
+import { cleanLine, isSlug, positiveInt, queryInt } from "../validate.js";
+
+/** Searches that found nothing are kept for the admin panel, up to this many different ones. */
+const MAX_SEARCH_MISSES = 5000;
+
+/** Notes a search that found nothing. Only the results page asks for it (log=1), not suggestions while typing. */
+async function logSearchMiss(q: string, lang: Locale) {
+  const query = q.toLowerCase().replace(/\s+/g, " ").trim();
+  if (query.length < 2 || query.length > 80) return;
+  const where = { query_locale: { query, locale: lang } };
+  const updated = await prisma.searchMiss.updateMany({
+    where: { query, locale: lang },
+    data: { count: { increment: 1 }, lastAt: new Date() },
+  });
+  if (updated.count > 0) return;
+  // A flood of random queries can't grow the table without end
+  if ((await prisma.searchMiss.count()) >= MAX_SEARCH_MISSES) return;
+  await prisma.searchMiss.upsert({ where, create: { query, locale: lang }, update: { count: { increment: 1 } } });
+}
 
 export function toLocale(lang?: string): Locale {
   return (LOCALES as readonly string[]).includes(lang ?? "") ? (lang as Locale) : DEFAULT_LOCALE;
@@ -93,6 +112,7 @@ export async function guideRoutes(app: FastifyInstance) {
       sort?: string;
       limit?: string;
       offset?: string;
+      log?: string;
     };
   }>("/api/guides", async (req, reply) => {
     const lang = toLocale(req.query.lang);
@@ -124,6 +144,9 @@ export async function guideRoutes(app: FastifyInstance) {
     const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
     if (q) {
       const ranked = await searchGuides(q, lang, { categoryId, ids });
+      if (ranked.length === 0 && req.query.log === "1" && offset === 0 && !categoryId && !ids) {
+        await logSearchMiss(q, lang).catch((err) => req.log.warn(err));
+      }
       const page = ranked.slice(offset, offset + limit);
       const rows = await prisma.guide.findMany({ where: { id: { in: page }, hidden: false }, select });
       const byId = new Map(rows.map((g) => [g.id, g]));
@@ -150,13 +173,78 @@ export async function guideRoutes(app: FastifyInstance) {
     const g = await prisma.guide.findUnique({ where: { id, hidden: false }, select: summarySelect(lang) });
     if (!g) return reply.code(404).send({ error: "Guide not found" });
     const t = pick(g.translations, lang);
+    const images = await prisma.guideImage.findMany({
+      where: { guideId: id },
+      select: { id: true, step: true },
+      orderBy: { step: "asc" },
+    });
     return {
       ...toSummary(g, lang),
       warning: t?.warning ?? null,
       tools: t?.tools ?? [],
       steps: t?.steps ?? [],
+      images,
     };
   });
+
+  // A step's picture. A new upload gets a new id, so a picture never changes under its address.
+  app.get<{ Params: { id: string } }>("/api/images/:id", async (req, reply) => {
+    const id = positiveInt(req.params.id);
+    const img = id ? await prisma.guideImage.findUnique({ where: { id }, select: { mime: true, data: true } }) : null;
+    if (!img) return reply.code(404).send({ error: "not_found" });
+    return reply
+      .header("Content-Type", img.mime)
+      .header("Cache-Control", "public, max-age=31536000, immutable")
+      .send(Buffer.from(img.data));
+  });
+
+  /**
+   * "Did this guide help?": the vote is stored at once; the answer carries a key with which
+   * the same reader can add a comment to it within an hour (PATCH /api/feedback/:id).
+   */
+  app.post<{ Params: { id: string }; Body: Record<string, unknown> }>(
+    "/api/guides/:id/feedback",
+    { config: { rateLimit: { max: 10, timeWindow: 60_000 } } },
+    async (req, reply) => {
+      const id = positiveInt(req.params.id);
+      const b = req.body ?? {};
+      if (!id || typeof b.helpful !== "boolean") return reply.code(400).send({ error: "bad_request" });
+      const guide = await prisma.guide.findUnique({ where: { id, hidden: false }, select: { id: true } });
+      if (!guide) return reply.code(404).send({ error: "not_found" });
+      const editKey = randomBytes(16).toString("hex");
+      const row = await prisma.feedback.create({
+        data: {
+          guideId: id,
+          helpful: b.helpful,
+          locale: toLocale(typeof b.lang === "string" ? b.lang : undefined),
+          editKey,
+        },
+        select: { id: true },
+      });
+      return { id: row.id, key: editKey };
+    },
+  );
+
+  app.patch<{ Params: { id: string }; Body: Record<string, unknown> }>(
+    "/api/feedback/:id",
+    { config: { rateLimit: { max: 10, timeWindow: 60_000 } } },
+    async (req, reply) => {
+      const id = positiveInt(req.params.id);
+      const { key } = req.body ?? {};
+      const comment = cleanLine(req.body?.comment).slice(0, 1000);
+      if (!id || typeof key !== "string" || key.length !== 32 || !comment) {
+        return reply.code(400).send({ error: "bad_request" });
+      }
+      const row = await prisma.feedback.findUnique({ where: { id }, select: { editKey: true, createdAt: true } });
+      const fresh = row && Date.now() - row.createdAt.getTime() < 60 * 60 * 1000;
+      if (!row?.editKey || !fresh || !timingSafeEqual(Buffer.from(row.editKey), Buffer.from(key))) {
+        return reply.code(404).send({ error: "not_found" });
+      }
+      // One comment per vote: the key is spent
+      await prisma.feedback.update({ where: { id }, data: { comment, editKey: null } });
+      return reply.code(204).send();
+    },
+  );
 
   // Counts one view. The site calls it once per guide per browser session.
   app.post<{ Params: { id: string } }>("/api/guides/:id/view", async (req, reply) => {

@@ -11,6 +11,8 @@ import { RenovationPage } from "./pages/RenovationPage";
 import { GuidePage } from "./pages/GuidePage";
 import { SearchPage } from "./pages/SearchPage";
 import { SavedPage } from "./pages/SavedPage";
+import { ShoppingPage } from "./pages/ShoppingPage";
+import { CalculatorPage } from "./pages/CalculatorPage";
 import { DisclaimerPage } from "./pages/DisclaimerPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { LoginPage } from "./pages/auth/LoginPage";
@@ -49,6 +51,8 @@ export default function App() {
             <Route path="guides/:id" element={<GuidePage />} />
             <Route path="search" element={<SearchPage />} />
             <Route path="saved" element={<SavedPage />} />
+            <Route path="shopping" element={<ShoppingPage />} />
+            <Route path="calculator" element={<CalculatorPage />} />
             <Route path="disclaimer" element={<DisclaimerPage />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />

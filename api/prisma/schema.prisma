@@ -41,6 +41,8 @@ model Guide {
   translations GuideTranslation[]
   savedBy      SavedGuide[]
   progress     StepProgress[]
+  images       GuideImage[]
+  feedback     Feedback[]
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @default(now()) @updatedAt
 
@@ -85,6 +87,8 @@ model User {
   codes           VerificationCode[]
   saved           SavedGuide[]
   progress        StepProgress[]
+  /// Stages of the flat renovation plan marked done ("reno-plan", ...), see frontend/src/renovation.ts
+  renovationDone  String[]           @default([])
 }
 
 /// A signed-in browser. The cookie holds a random token; only its SHA-256 is stored.
@@ -143,4 +147,48 @@ model StepProgress {
 model SeedMark {
   key       String   @id
   createdAt DateTime @default(now())
+}
+/// A picture for one step of a guide (the same in every language). Shown under the step's text.
+model GuideImage {
+  id        Int      @id @default(autoincrement())
+  guideId   Int
+  /// 0-based step index
+  step      Int
+  /// "image/jpeg", "image/png" or "image/webp", checked against the file's first bytes
+  mime      String
+  data      Bytes
+  guide     Guide    @relation(fields: [guideId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([guideId, step])
+}
+
+/// "Did this guide help?" from a reader, with an optional comment.
+model Feedback {
+  id        Int      @id @default(autoincrement())
+  guideId   Int
+  helpful   Boolean
+  comment   String?
+  locale    String
+  /// Random key returned to the reader so they can add a comment to their vote afterwards
+  editKey   String?
+  guide     Guide    @relation(fields: [guideId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([guideId])
+  @@index([createdAt])
+}
+
+/// A search that found nothing: what readers look for and the site doesn't have yet.
+model SearchMiss {
+  id        Int      @id @default(autoincrement())
+  /// Lowercased, spaces collapsed
+  query     String
+  locale    String
+  count     Int      @default(1)
+  createdAt DateTime @default(now())
+  lastAt    DateTime @default(now())
+
+  @@unique([query, locale])
+  @@index([count])
 }

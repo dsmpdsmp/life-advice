@@ -56,11 +56,11 @@ export function LangSwitcher() {
         aria-controls={menuId}
         aria-label={`${t.langLabel}: ${LANG_LABELS[lang].name}`}
         title={t.langLabel}
-        className={`flex h-8 items-center gap-1 rounded-full px-2.5 text-sm transition-colors duration-300 hover:bg-subtle hover:text-fg ${
+        className={`flex h-8 items-center gap-1 rounded-full px-2.5 text-sm max-sm:px-2 transition-colors duration-300 hover:bg-subtle hover:text-fg ${
           open ? "bg-subtle text-fg" : "text-muted"
         }`}
       >
-        <GlobeIcon className="size-4" />
+        <GlobeIcon className="size-4 max-sm:hidden" />
         <span className="font-medium">{LANG_LABELS[lang].short}</span>
         <ChevronDownIcon className={`size-3.5 transition-transform max-sm:hidden duration-300 ${open ? "rotate-180" : ""}`} />
       </button>

@@ -1,22 +1,29 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { api, send } from "../api";
+import { api, imageUrl, send } from "../api";
 import { pageUrl } from "../native";
 import { useAuth } from "../auth";
 import { useLoad } from "../hooks";
 import { useI18n } from "../i18n";
 import { useDisclaimer } from "../i18n-disclaimer";
+import { useFeaturesT } from "../i18n-features";
+import { dropQueued, queueChange, useOffline } from "../offline";
+import { useShopping } from "../shopping";
+import { GuideFeedback } from "../components/GuideFeedback";
 import { useSaved } from "../saved";
 import { BookmarkIcon } from "../components/icons";
 import { RenovationStageBar } from "../components/RenovationStageBar";
 import { RENOVATION } from "../renovation";
-import { Skeleton, SkeletonRows } from "../components/ui";
+import { Empty, Skeleton, SkeletonRows } from "../components/ui";
 import { NotFoundPage } from "./NotFoundPage";
 
 export function GuidePage() {
   const id = Number(useParams().id);
   const { lang, t, duration } = useI18n();
   const dc = useDisclaimer();
+  const f = useFeaturesT();
+  const offline = useOffline();
+  const shopping = useShopping();
   const guide = useLoad(() => api.guide(lang, id), [id, lang]);
   const { isSaved, toggle } = useSaved();
   const { user } = useAuth();
@@ -49,7 +56,19 @@ export function GuidePage() {
     api.view(id);
   }, [guide.data, id]);
 
-  if (guide.error) return <NotFoundPage />;
+  if (guide.error) {
+    // Without a connection a guide that was never opened here can't be shown, but it may well exist
+    if (offline)
+      return (
+        <Empty title={f.offline.guideTitle}>
+          <p>{f.offline.guideText}</p>
+          <Link to="/saved" className="soft-underline mt-4 inline-block text-fg">
+            {t.navSaved}
+          </Link>
+        </Empty>
+      );
+    return <NotFoundPage />;
+  }
   if (!guide.data || guide.loading) {
     return (
       <div>
@@ -64,6 +83,9 @@ export function GuidePage() {
 
   const g = guide.data;
   const saved = isSaved(g.id);
+  const imageFor = new Map((g.images ?? []).map((img) => [img.step, img.id]));
+  const source = { kind: "guide" as const, id: g.id, title: g.title };
+  const allListed = g.tools.every((tool) => shopping.has(tool, source));
 
   function toggleStep(i: number) {
     const next = new Set(done);
@@ -72,7 +94,13 @@ export function GuidePage() {
     setDone(next);
     if (userId !== null) {
       const body = { done: [...next] };
-      saving.current = saving.current.then(() => send("PUT", `/me/progress/${id}`, body).catch(() => undefined));
+      const path = `/me/progress/${id}`;
+      saving.current = saving.current.then(() =>
+        send("PUT", path, body)
+          .then(() => dropQueued(path))
+          // Without a connection the ticks wait and go out once it's back
+          .catch((err) => err?.key === "network" && queueChange("PUT", path, body)),
+      );
     }
   }
 
@@ -135,6 +163,24 @@ export function GuidePage() {
               </li>
             ))}
           </ul>
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            {allListed ? (
+              <span className="animate-page text-accent">✓ {f.shop.added}</span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => shopping.add(g.tools, source)}
+                className="underline underline-offset-4 hover:text-fg"
+              >
+                {f.shop.addAll}
+              </button>
+            )}
+            {allListed && (
+              <Link to="/shopping" className="soft-underline text-muted hover:text-fg">
+                {f.shop.open} →
+              </Link>
+            )}
+          </div>
         </section>
       )}
 
@@ -171,10 +217,21 @@ export function GuidePage() {
                       i + 1
                     )}
                   </span>
-                  <span className={`leading-relaxed transition-colors duration-500 ${isDone ? "text-muted line-through" : ""}`}>
+                  <span
+                    className={`leading-relaxed transition-colors duration-500 ${isDone ? "text-muted line-through" : ""}`}
+                  >
                     {step}
                   </span>
                 </button>
+                {imageFor.has(i) && (
+                  <img
+                    src={imageUrl(imageFor.get(i)!)}
+                    alt={f.images.stepN(i + 1)}
+                    loading="lazy"
+                    decoding="async"
+                    className="mb-4 ml-10 max-h-[28rem] w-[calc(100%-2.5rem)] rounded-xl bg-subtle object-contain"
+                  />
+                )}
               </li>
             );
           })}
@@ -183,6 +240,8 @@ export function GuidePage() {
       </section>
 
       {g.category.slug === RENOVATION && <RenovationStageBar slug={g.slug} />}
+
+      <GuideFeedback key={g.id} guideId={g.id} />
 
       <aside className="mt-12 rounded-xl bg-subtle px-4 py-3.5 text-sm leading-relaxed text-muted">
         {dc.guideNote}{" "}

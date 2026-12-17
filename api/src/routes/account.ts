@@ -7,7 +7,7 @@ import { hashPassword, isValidPassword, verifyPassword } from "../auth/password.
 import { fieldOf, parseIdentifier, verifiedFieldOf } from "../auth/identifier.js";
 import { currentUser, endOtherSessions, endSession, publicUser, requireUser } from "../auth/session.js";
 import { consumeCode, RESEND_AFTER_S, sendCode } from "../auth/codes.js";
-import { cleanLine, positiveInt } from "../validate.js";
+import { cleanLine, isSlug, positiveInt } from "../validate.js";
 
 type Body = Record<string, unknown>;
 const MAX_SAVED = 500;
@@ -174,6 +174,24 @@ export async function accountRoutes(app: FastifyInstance) {
   });
 
   // ---- Step progress ----
+
+  // ---- Flat renovation plan: the stages marked done (their order lives in the site) ----
+
+  app.get("/api/me/renovation", async (req, reply) => {
+    const user = await requireUser(req, reply);
+    if (!user) return reply;
+    return { done: user.renovationDone ?? [] };
+  });
+
+  app.put<{ Body: Body }>("/api/me/renovation", async (req, reply) => {
+    const user = await requireUser(req, reply);
+    if (!user) return reply;
+    const raw = req.body?.done;
+    if (!Array.isArray(raw)) return reply.code(400).send({ error: "bad_request" });
+    const done = [...new Set(raw.slice(0, 100).filter(isSlug))];
+    await prisma.user.update({ where: { id: user.id }, data: { renovationDone: done } });
+    return { done };
+  });
 
   app.get("/api/me/progress", async (req, reply) => {
     const user = await requireUser(req, reply);

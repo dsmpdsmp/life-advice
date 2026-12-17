@@ -7,6 +7,8 @@ import { useAdminT } from "../../i18n-admin";
 import { Button, Field, FormError, Notice } from "../../components/form";
 import { ErrorNote, SkeletonRows } from "../../components/ui";
 import { admin, categoryName, type AdminGuide } from "./data";
+import { StepImages } from "./StepImages";
+import { useFeaturesT } from "../../i18n-features";
 
 type Text = { title: string; summary: string; warning: string; tools: string; steps: string };
 const emptyText: Text = { title: "", summary: "", warning: "", tools: "", steps: "" };
@@ -38,6 +40,7 @@ export function GuideEditPage() {
   const id = params.id === "new" ? null : Number(params.id);
   const { lang, t } = useI18n();
   const { d, errorText } = useAdminT();
+  const fi = useFeaturesT().images;
   const navigate = useNavigate();
   const cats = useLoad(() => admin.categories(), []);
   const existing = useLoad<AdminGuide | null>(() => (id ? admin.guide(id) : Promise.resolve(null)), [id]);
@@ -51,6 +54,8 @@ export function GuideEditPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  /** The saved Russian steps: pictures are attached to them */
+  const [savedSteps, setSavedSteps] = useState<string[] | null>(null);
 
   // Fill the form once the guide (or, for a new one, the sections) has loaded
   useEffect(() => {
@@ -66,6 +71,7 @@ export function GuideEditPage() {
         if (x) next[l] = { title: x.title, summary: x.summary, warning: x.warning ?? "", tools: x.tools.join("\n"), steps: x.steps.join("\n") };
       }
       setTexts(next);
+      setSavedSteps(g.translations.ru?.steps ?? null);
     } else if (!id && cats.data?.items[0]) {
       setCategoryId((c) => c || String(cats.data!.items[0].id));
     }
@@ -109,6 +115,8 @@ export function GuideEditPage() {
       if (id) {
         await admin.updateGuide(id, body);
         setNotice(d.saved);
+        // The server keeps non-empty lines, as countLines does
+        setSavedSteps(texts.ru.steps.split("\n").map((l) => l.trim()).filter(Boolean));
       } else {
         const r = await admin.createGuide(body);
         navigate(`/admin/guides/${r.id}`, { replace: true });
@@ -120,7 +128,8 @@ export function GuideEditPage() {
   }
 
   return (
-    <form onSubmit={submit} className="max-w-2xl">
+    <>
+      <form onSubmit={submit} className="max-w-2xl">
       <Link to="/admin/guides" className="text-sm text-muted hover:text-fg">
         {d.back}
       </Link>
@@ -228,6 +237,19 @@ export function GuideEditPage() {
           )}
         </div>
       </div>
-    </form>
+      </form>
+
+      {existing.data && savedSteps ? (
+        <StepImages
+          // Saving fewer steps drops the pictures of the removed ones, so the list starts over
+          key={savedSteps.length}
+          guideId={existing.data.id}
+          steps={savedSteps}
+          initial={(existing.data.images ?? []).filter((img) => img.step < savedSteps.length)}
+        />
+      ) : (
+        <p className="mt-14 max-w-2xl text-sm text-muted">{fi.saveFirst}</p>
+      )}
+    </>
   );
 }

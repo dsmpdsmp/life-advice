@@ -92,7 +92,24 @@ const pickText = <T extends { locale: string }>(rows: T[], lang: Locale) =>
   rows.find((r) => r.locale === lang) ?? rows.find((r) => r.locale === DEFAULT_LOCALE);
 
 /** After a guide loses steps, ticks pointing past the end are dropped. */
+/** The picture types a step can have, told apart by the file's first bytes (not by what the browser says). */
+function imageType(buf: Buffer): string | null {
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg";
+  if (buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+    return "image/png";
+  }
+  if (buf.length > 12 && buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP") {
+    return "image/webp";
+  }
+  return null;
+}
+
+/** Largest picture accepted. The editor shrinks photos to 1600 px before sending, which is far below. */
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+
 async function trimProgress(guideId: number, stepCount: number) {
+  // Pictures of steps that no longer exist go too
+  await prisma.guideImage.deleteMany({ where: { guideId, step: { gte: stepCount } } });
   const rows = await prisma.stepProgress.findMany({ where: { guideId } });
   for (const r of rows) {
     const done = r.done.filter((i) => i < stepCount);
@@ -144,10 +161,16 @@ export async function adminRoutes(app: FastifyInstance) {
   app.get<{ Params: { id: string } }>("/api/admin/guides/:id", async (req, reply) => {
     if (!(await requireAdmin(req, reply))) return reply;
     const id = intId(req.params.id);
-    const g = id ? await prisma.guide.findUnique({ where: { id }, include: { translations: true } }) : null;
+    const g = id
+      ? await prisma.guide.findUnique({
+          where: { id },
+          include: { translations: true, images: { select: { id: true, step: true }, orderBy: { step: "asc" } } },
+        })
+      : null;
     if (!g) return reply.code(404).send({ error: "not_found" });
     return {
       id: g.id,
+      images: g.images,
       categoryId: g.categoryId,
       difficulty: g.difficulty,
       minutes: g.minutes,
@@ -221,6 +244,50 @@ export async function adminRoutes(app: FastifyInstance) {
     await trimProgress(id, input.texts[DEFAULT_LOCALE]!.steps.length);
     req.log.info({ adminId: admin.id, guideId: id }, "admin: guide updated");
     return { id };
+  });
+
+  // ---- Step pictures ----
+
+  /** Sets a step's picture: { data: base64 } of a JPEG, PNG or WebP file. Replacing gives it a new id. */
+  app.put<{ Params: { id: string; step: string }; Body: Body }>(
+    "/api/admin/guides/:id/images/:step",
+    { bodyLimit: 4 * 1024 * 1024 },
+    async (req, reply) => {
+      const admin = await requireAdmin(req, reply);
+      if (!admin) return reply;
+      const id = intId(req.params.id);
+      const step = /^\d{1,2}$/.test(req.params.step) ? Number(req.params.step) : -1;
+      const tr = id
+        ? await prisma.guideTranslation.findFirst({ where: { guideId: id, locale: DEFAULT_LOCALE }, select: { steps: true } })
+        : null;
+      if (!id || !tr) return reply.code(404).send({ error: "not_found" });
+      if (step < 0 || step >= tr.steps.length) return reply.code(400).send({ error: "bad_request" });
+      const raw = req.body?.data;
+      if (typeof raw !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) {
+        return reply.code(400).send({ error: "invalid_image" });
+      }
+      const data = Buffer.from(raw, "base64");
+      const mime = imageType(data);
+      if (!mime) return reply.code(400).send({ error: "invalid_image" });
+      if (data.length > MAX_IMAGE_BYTES) return reply.code(400).send({ error: "image_too_large" });
+      const [, img] = await prisma.$transaction([
+        prisma.guideImage.deleteMany({ where: { guideId: id, step } }),
+        prisma.guideImage.create({ data: { guideId: id, step, mime, data }, select: { id: true, step: true } }),
+      ]);
+      req.log.info({ adminId: admin.id, guideId: id, step, bytes: data.length }, "admin: step picture set");
+      return img;
+    },
+  );
+
+  app.delete<{ Params: { id: string; step: string } }>("/api/admin/guides/:id/images/:step", async (req, reply) => {
+    const admin = await requireAdmin(req, reply);
+    if (!admin) return reply;
+    const id = intId(req.params.id);
+    const step = /^\d{1,2}$/.test(req.params.step) ? Number(req.params.step) : -1;
+    const { count } = await prisma.guideImage.deleteMany({ where: { guideId: id ?? 0, step } });
+    if (!count) return reply.code(404).send({ error: "not_found" });
+    req.log.info({ adminId: admin.id, guideId: id, step }, "admin: step picture removed");
+    return { ok: true };
   });
 
   /** Quick show/hide from the list. */
@@ -390,6 +457,62 @@ export async function adminRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
+  // ---- Reader feedback and searches that found nothing ----
+
+  app.get<{ Querystring: { lang?: string; offset?: string } }>("/api/admin/feedback", async (req, reply) => {
+    if (!(await requireAdmin(req, reply))) return reply;
+    const lang = toLocale(req.query.lang);
+    const offset = queryInt(req.query.offset, 0, 0, 100_000);
+    const where = { comment: { not: null } };
+    const [rows, total] = await Promise.all([
+      prisma.feedback.findMany({
+        where,
+        orderBy: { id: "desc" },
+        skip: offset,
+        take: 30,
+        select: {
+          id: true,
+          guideId: true,
+          helpful: true,
+          comment: true,
+          locale: true,
+          createdAt: true,
+          guide: { select: { translations: { where: { locale: { in: [lang, DEFAULT_LOCALE] } }, select: { locale: true, title: true } } } },
+        },
+      }),
+      prisma.feedback.count({ where }),
+    ]);
+    return {
+      total,
+      items: rows.map((r) => ({
+        id: r.id,
+        guideId: r.guideId,
+        title: pickText(r.guide.translations, lang)?.title ?? `#${r.guideId}`,
+        helpful: r.helpful,
+        comment: r.comment,
+        locale: r.locale,
+        createdAt: r.createdAt,
+      })),
+    };
+  });
+
+  app.delete<{ Params: { id: string } }>("/api/admin/feedback/:id", async (req, reply) => {
+    const admin = await requireAdmin(req, reply);
+    if (!admin) return reply;
+    const { count } = await prisma.feedback.deleteMany({ where: { id: intId(req.params.id) ?? 0 } });
+    if (!count) return reply.code(404).send({ error: "not_found" });
+    return { ok: true };
+  });
+
+  /** Hides a search from the list, e.g. once a guide for it has been written. */
+  app.delete<{ Params: { id: string } }>("/api/admin/search-misses/:id", async (req, reply) => {
+    const admin = await requireAdmin(req, reply);
+    if (!admin) return reply;
+    const { count } = await prisma.searchMiss.deleteMany({ where: { id: intId(req.params.id) ?? 0 } });
+    if (!count) return reply.code(404).send({ error: "not_found" });
+    return { ok: true };
+  });
+
   // ---- Statistics ----
 
   app.get<{ Querystring: { lang?: string } }>("/api/admin/stats", async (req, reply) => {
@@ -439,7 +562,27 @@ export async function adminRoutes(app: FastifyInstance) {
       orderBy: { _count: { guideId: "desc" } },
       take: 10,
     });
-    const title = await titles([...topViewedRows.map((g) => g.id), ...topSavedRows.map((s) => s.guideId)]);
+    // Reader votes: overall, and the guides that most often didn't help
+    const [helpfulYes, helpfulNo, noByGuide, yesByGuide, misses] = await Promise.all([
+      prisma.feedback.count({ where: { helpful: true } }),
+      prisma.feedback.count({ where: { helpful: false } }),
+      prisma.feedback.groupBy({
+        by: ["guideId"],
+        where: { helpful: false },
+        _count: { guideId: true },
+        orderBy: { _count: { guideId: "desc" } },
+        take: 10,
+      }),
+      prisma.feedback.groupBy({ by: ["guideId"], where: { helpful: true }, _count: { guideId: true } }),
+      prisma.searchMiss.findMany({ orderBy: [{ count: "desc" }, { lastAt: "desc" }], take: 30 }),
+    ]);
+    const yes = new Map(yesByGuide.map((r) => [r.guideId, r._count.guideId]));
+
+    const title = await titles([
+      ...topViewedRows.map((g) => g.id),
+      ...topSavedRows.map((s) => s.guideId),
+      ...noByGuide.map((r) => r.guideId),
+    ]);
 
     return {
       users: { total: users, verified, admins, blocked, new7, new30 },
@@ -447,6 +590,17 @@ export async function adminRoutes(app: FastifyInstance) {
       signups,
       topViewed: topViewedRows.map((g) => ({ id: g.id, title: title(g.id), count: g.views, hidden: g.hidden })),
       topSaved: topSavedRows.map((s) => ({ id: s.guideId, title: title(s.guideId), count: s._count.guideId })),
+      feedback: {
+        yes: helpfulYes,
+        no: helpfulNo,
+        worst: noByGuide.map((r) => ({
+          id: r.guideId,
+          title: title(r.guideId),
+          no: r._count.guideId,
+          yes: yes.get(r.guideId) ?? 0,
+        })),
+      },
+      searchMisses: misses.map((m) => ({ id: m.id, query: m.query, locale: m.locale, count: m.count, lastAt: m.lastAt })),
     };
   });
 }

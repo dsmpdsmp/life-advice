@@ -25,6 +25,20 @@ export type AdminGuide = {
   hidden: boolean;
   views: number;
   translations: Partial<Record<Lang, GuideText>>;
+  /** Step pictures: one at most per step */
+  images?: GuideImage[];
+};
+
+export type GuideImage = { id: number; step: number };
+
+export type FeedbackRow = {
+  id: number;
+  guideId: number;
+  title: string;
+  helpful: boolean;
+  comment: string;
+  locale: string;
+  createdAt: string;
 };
 
 export type AdminCategory = { id: number; slug: string; names: Partial<Record<Lang, string>>; guides: number };
@@ -37,6 +51,8 @@ export type Stats = {
   signups: { day: string; count: number }[];
   topViewed: { id: number; title: string; count: number; hidden?: boolean }[];
   topSaved: { id: number; title: string; count: number }[];
+  feedback: { yes: number; no: number; worst: { id: number; title: string; no: number; yes: number }[] };
+  searchMisses: { id: number; query: string; locale: string; count: number; lastAt: string }[];
 };
 
 export const admin = {
@@ -45,6 +61,14 @@ export const admin = {
   guide: (id: number) => send<AdminGuide>("GET", `/admin/guides/${id}`),
   createGuide: (g: Omit<AdminGuide, "id" | "views">) => send<{ id: number }>("POST", "/admin/guides", g),
   updateGuide: (id: number, g: Omit<AdminGuide, "id" | "views">) => send<{ id: number }>("PUT", `/admin/guides/${id}`, g),
+  /** data: the picture as base64, without the "data:" prefix */
+  uploadImage: (id: number, step: number, data: string) =>
+    send<GuideImage>("PUT", `/admin/guides/${id}/images/${step}`, { data }),
+  deleteImage: (id: number, step: number) => send("DELETE", `/admin/guides/${id}/images/${step}`),
+  feedback: (lang: Lang, offset: number) =>
+    send<{ items: FeedbackRow[]; total: number }>("GET", `/admin/feedback?lang=${lang}&offset=${offset}`),
+  deleteFeedback: (id: number) => send("DELETE", `/admin/feedback/${id}`),
+  deleteSearchMiss: (id: number) => send("DELETE", `/admin/search-misses/${id}`),
   setHidden: (id: number, hidden: boolean) => send("PATCH", `/admin/guides/${id}`, { hidden }),
   deleteGuide: (id: number) => send("DELETE", `/admin/guides/${id}`),
   categories: () => send<{ items: AdminCategory[] }>("GET", "/admin/categories"),

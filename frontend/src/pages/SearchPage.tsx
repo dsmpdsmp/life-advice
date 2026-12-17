@@ -10,7 +10,7 @@ export function SearchPage() {
   const [params] = useSearchParams();
   const { lang, t } = useI18n();
   const q = params.get("q")?.trim() ?? "";
-  const results = useLoad(() => (q ? api.guides(lang, { q, limit: 50 }) : Promise.resolve(null)), [q, lang]);
+  const results = useLoad(() => (q ? api.guides(lang, { q, limit: 50, log: true }) : Promise.resolve(null)), [q, lang]);
   const [before, link, after] = t.searchHint;
 
   return (

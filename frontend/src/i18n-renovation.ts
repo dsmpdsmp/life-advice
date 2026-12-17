@@ -34,6 +34,7 @@ type RenovationDict = {
   restart: string;
   back: string;
   storedNote: string;
+  storedNoteAccount: string;
   stageDone: string;
   stageMarked: string;
   unmark: string;
@@ -80,6 +81,7 @@ const dicts: Record<Lang, RenovationDict> = {
     restart: "Начать сначала",
     back: "Назад",
     storedNote: "Отметки сохраняются в этом браузере.",
+    storedNoteAccount: "Отметки сохраняются в аккаунте и видны на всех ваших устройствах.",
     stageDone: "Этап выполнен — что дальше?",
     stageMarked: "Этап отмечен как выполненный",
     unmark: "Снять отметку",
@@ -124,6 +126,7 @@ const dicts: Record<Lang, RenovationDict> = {
     restart: "Start over",
     back: "Back",
     storedNote: "Ticks are saved in this browser.",
+    storedNoteAccount: "Ticks are saved to your account and show on all your devices.",
     stageDone: "Stage done — what's next?",
     stageMarked: "Stage marked as done",
     unmark: "Untick",
@@ -168,6 +171,7 @@ const dicts: Record<Lang, RenovationDict> = {
     restart: "Басынан бастау",
     back: "Артқа",
     storedNote: "Белгілер осы браузерде сақталады.",
+    storedNoteAccount: "Белгілер аккаунтта сақталып, барлық құрылғыңызда көрінеді.",
     stageDone: "Кезең бітті — әрі қарай не?",
     stageMarked: "Кезең орындалды деп белгіленді",
     unmark: "Белгіні алу",
@@ -212,6 +216,7 @@ const dicts: Record<Lang, RenovationDict> = {
     restart: "Почати спочатку",
     back: "Назад",
     storedNote: "Позначки зберігаються в цьому браузері.",
+    storedNoteAccount: "Позначки зберігаються в акаунті й видні на всіх ваших пристроях.",
     stageDone: "Етап виконано — що далі?",
     stageMarked: "Етап позначено як виконаний",
     unmark: "Зняти позначку",

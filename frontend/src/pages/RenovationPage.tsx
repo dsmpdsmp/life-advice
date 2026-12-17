@@ -4,6 +4,8 @@ import { Link, useSearchParams } from "react-router";
 import { api, type GuideSummary } from "../api";
 import { useLoad } from "../hooks";
 import { useI18n } from "../i18n";
+import { useAuth } from "../auth";
+import { useFeaturesT } from "../i18n-features";
 import { useRenovationT } from "../i18n-renovation";
 import {
   PHASES,
@@ -112,6 +114,7 @@ export function RenovationPage() {
           />
           <Choice title={r.hasProgress} note={r.hasProgressNote} onClick={() => go("mark")} />
         </div>
+        <CalcLink />
 
         <div className="mt-14">
           <Label>{r.fullPlan}</Label>
@@ -176,6 +179,23 @@ function Choice({
       </span>
       <ChevronRightIcon className="size-5 shrink-0 text-muted transition-transform duration-300 group-hover:translate-x-1 group-hover:text-fg" />
     </button>
+  );
+}
+
+/** A quiet link to the materials calculator. */
+function CalcLink() {
+  const f = useFeaturesT();
+  return (
+    <Link
+      to="/calculator"
+      className="group mt-3 flex items-center gap-4 rounded-2xl bg-subtle p-5 transition-transform duration-300 active:scale-[0.99]"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="soft-underline block font-medium">{f.calc.linkTitle}</span>
+        <span className="mt-1 block text-sm leading-relaxed text-muted">{f.calc.linkNote}</span>
+      </span>
+      <ChevronRightIcon className="size-5 shrink-0 text-muted transition-transform duration-300 group-hover:translate-x-1 group-hover:text-fg" />
+    </Link>
   );
 }
 
@@ -285,6 +305,7 @@ function PlanView({
   onRestart: () => void;
 }) {
   const r = useRenovationT();
+  const { user } = useAuth();
   const { t, duration } = useI18n();
   const present = new Set(stages.map((s) => s.slug));
   const next = nextStages(done, present).map((slug) => stages.find((s) => s.slug === slug)!);
@@ -366,11 +387,13 @@ function PlanView({
         <Roadmap stages={stages} done={done} now={new Set(next.map((s) => s.slug))} />
       </div>
 
+      <CalcLink />
+
       <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-muted">
         <TextButton onClick={onEdit}>{r.editMarks}</TextButton>
         {doneCount > 0 && <TextButton onClick={onRestart}>{r.restart}</TextButton>}
       </div>
-      <p className="mt-4 text-sm text-muted">{r.storedNote}</p>
+      <p className="mt-4 text-sm text-muted">{user ? r.storedNoteAccount : r.storedNote}</p>
     </div>
   );
 }
@@ -406,7 +429,9 @@ function Roadmap({ stages, done, now = new Set() }: { stages: Stage[]; done: Set
                     >
                       {isDone ? <CheckIcon className="size-4" /> : s.n}
                     </span>
-                    <span className={`soft-underline min-w-0 flex-1 ${isDone ? "text-muted" : ""}`}>{s.guide.title}</span>
+                    <span className={`soft-underline min-w-0 flex-1 ${isDone ? "text-muted" : ""}`}>
+                      {s.guide.title}
+                    </span>
                     {isDone ? (
                       <span className="shrink-0 text-sm text-accent">{r.statusDone}</span>
                     ) : isNow ? (

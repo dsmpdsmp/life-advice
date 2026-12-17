@@ -7,7 +7,9 @@ import { useDisclaimer } from "../i18n-disclaimer";
 import { useSaved } from "../saved";
 import { useAuth } from "../auth";
 import { useAccountT } from "../i18n-account";
+import { useBackgroundWork } from "../background";
 import { AccountMenu } from "./AccountMenu";
+import { OfflineBanner } from "./OfflineBanner";
 import { BookmarkIcon, GridIcon, LogoMark, SearchIcon, ShieldIcon, UserIcon } from "./icons";
 import { LangSwitcher } from "./LangSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
@@ -32,13 +34,18 @@ function NavItem({
   label,
   badge,
   className = "",
+  also,
 }: {
   to: string;
   icon: ReactNode;
   label: string;
   badge?: number;
   className?: string;
+  /** Other addresses where this item counts as the current page */
+  also?: string[];
 }) {
+  const { pathname } = useLocation();
+  const extra = !!also?.some((p) => pathname.startsWith(p));
   return (
     <NavLink
       to={to}
@@ -46,7 +53,7 @@ function NavItem({
       title={label}
       className={({ isActive }) =>
         `relative flex h-8 items-center gap-1.5 rounded-full px-2.5 text-sm max-sm:px-2 whitespace-nowrap transition-colors duration-300 ${
-          isActive ? "bg-subtle font-medium text-fg" : "text-muted hover:bg-subtle hover:text-fg"
+          isActive || extra ? "bg-subtle font-medium text-fg" : "text-muted hover:bg-subtle hover:text-fg"
         } ${className}`
       }
     >
@@ -70,6 +77,7 @@ export function Layout() {
   const { d } = useAdminT();
   const { pathname } = useLocation();
   const scrolled = useScrolled();
+  useBackgroundWork();
   const width = pathname.startsWith("/admin") ? "max-w-5xl" : "max-w-2xl";
   // The home and search pages have the search field right on the page
   const showSearch = pathname !== "/" && !pathname.startsWith("/search");
@@ -103,10 +111,16 @@ export function Layout() {
               icon={<BookmarkIcon className="size-[18px]" />}
               label={t.navSaved}
               badge={ids.length}
+              also={["/shopping"]}
             />
             {/* On phones the admin panel is reached from the account menu */}
             {user?.role === "admin" && (
-              <NavItem to="/admin" icon={<ShieldIcon className="size-[18px]" />} label={d.nav} className="max-sm:hidden" />
+              <NavItem
+                to="/admin"
+                icon={<ShieldIcon className="size-[18px]" />}
+                label={d.nav}
+                className="max-sm:hidden"
+              />
             )}
           </nav>
 
@@ -141,6 +155,7 @@ export function Layout() {
               ))}
           </div>
         </div>
+        <OfflineBanner />
       </header>
 
       {/* The admin panel's lists need more room than reading a guide */}
