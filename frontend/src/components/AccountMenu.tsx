@@ -125,7 +125,9 @@ export function AccountMenu({ user }: { user: User }) {
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
     if (view !== "root" || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
     e.preventDefault();
-    const items = [...(boxRef.current?.querySelectorAll<HTMLElement>("[data-menu-item]") ?? [])];
+    const items = [...(boxRef.current?.querySelectorAll<HTMLElement>("[data-menu-item]") ?? [])].filter(
+      (el) => el.offsetParent !== null,
+    );
     const i = items.findIndex((el) => el === document.activeElement);
     const next = (i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
     items[next]?.focus();
@@ -227,8 +229,9 @@ export function AccountMenu({ user }: { user: User }) {
                   pending && <span role="img" className="size-2 rounded-full bg-warn" aria-label={a.notVerified} />,
                 )}
                 {item("password", <KeyIcon className="size-[18px]" />, a.changePassword)}
+                {/* Only on phones: wider screens have the admin link in the header */}
                 {user.role === "admin" && (
-                  <Link to="/admin" data-menu-item className={`${itemClass} group`}>
+                  <Link to="/admin" data-menu-item className={`${itemClass} group sm:hidden`}>
                     <ShieldIcon className="size-[18px] text-muted transition-colors duration-200 group-hover:text-fg" />
                     <span className="flex-1">{d.title}</span>
                   </Link>
