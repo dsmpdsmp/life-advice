@@ -1,5 +1,5 @@
 /** Languages the site is translated into. The first one is the fallback. */
-export const LOCALES = ["ru", "en", "kk"] as const;
+export const LOCALES = ["ru", "en", "kk", "uk"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "ru";
 
@@ -13,6 +13,11 @@ export const structure = [
       { slug: "faucet-drip", difficulty: 2, minutes: 30 },
       { slug: "toilet-clog", difficulty: 1, minutes: 15 },
       { slug: "supply-hose", difficulty: 2, minutes: 20 },
+      { slug: "shower-hose", difficulty: 1, minutes: 10 },
+      { slug: "bath-drain", difficulty: 1, minutes: 20 },
+      { slug: "drain-smell", difficulty: 1, minutes: 15 },
+      { slug: "toilet-seat", difficulty: 1, minutes: 15 },
+      { slug: "toilet-fill", difficulty: 2, minutes: 30 },
     ],
   },
   {
@@ -22,6 +27,10 @@ export const structure = [
       { slug: "breaker-trips", difficulty: 1, minutes: 15 },
       { slug: "replace-switch", difficulty: 2, minutes: 25 },
       { slug: "bulb-socket", difficulty: 1, minutes: 15 },
+      { slug: "ceiling-lamp", difficulty: 2, minutes: 60 },
+      { slug: "led-flicker", difficulty: 1, minutes: 15 },
+      { slug: "loose-socket", difficulty: 2, minutes: 40 },
+      { slug: "extension-cord", difficulty: 1, minutes: 10 },
     ],
   },
   {
@@ -32,6 +41,11 @@ export const structure = [
       { slug: "door-rubs", difficulty: 2, minutes: 30 },
       { slug: "shelf-concrete", difficulty: 2, minutes: 40 },
       { slug: "bath-sealant", difficulty: 2, minutes: 90 },
+      { slug: "wallpaper-seam", difficulty: 1, minutes: 20 },
+      { slug: "plaster-crack", difficulty: 2, minutes: 60 },
+      { slug: "hang-picture", difficulty: 1, minutes: 20 },
+      { slug: "loose-door-handle", difficulty: 1, minutes: 15 },
+      { slug: "stiff-lock", difficulty: 1, minutes: 10 },
     ],
   },
   {
@@ -40,6 +54,10 @@ export const structure = [
       { slug: "window-draft", difficulty: 1, minutes: 15 },
       { slug: "window-seal", difficulty: 2, minutes: 60 },
       { slug: "window-handle", difficulty: 1, minutes: 10 },
+      { slug: "sash-sag", difficulty: 2, minutes: 20 },
+      { slug: "window-double-open", difficulty: 1, minutes: 10 },
+      { slug: "mosquito-net", difficulty: 1, minutes: 20 },
+      { slug: "window-condensation", difficulty: 1, minutes: 15 },
     ],
   },
   {
@@ -49,6 +67,11 @@ export const structure = [
       { slug: "kettle-scale", difficulty: 1, minutes: 30 },
       { slug: "fridge-smell", difficulty: 1, minutes: 45 },
       { slug: "hood-filter", difficulty: 1, minutes: 40 },
+      { slug: "dishwasher-filter", difficulty: 1, minutes: 15 },
+      { slug: "vacuum-suction", difficulty: 1, minutes: 20 },
+      { slug: "fridge-defrost", difficulty: 1, minutes: 180 },
+      { slug: "iron-descale", difficulty: 1, minutes: 30 },
+      { slug: "fridge-door-seal", difficulty: 1, minutes: 20 },
     ],
   },
   {
@@ -57,6 +80,11 @@ export const structure = [
       { slug: "grout-mold", difficulty: 1, minutes: 40 },
       { slug: "limescale", difficulty: 1, minutes: 30 },
       { slug: "wax-stain", difficulty: 1, minutes: 15 },
+      { slug: "clean-windows", difficulty: 1, minutes: 30 },
+      { slug: "carpet-stain", difficulty: 1, minutes: 20 },
+      { slug: "sofa-clean", difficulty: 1, minutes: 40 },
+      { slug: "remove-sticker", difficulty: 1, minutes: 10 },
+      { slug: "blinds-clean", difficulty: 1, minutes: 30 },
     ],
   },
   {
@@ -67,6 +95,11 @@ export const structure = [
       { slug: "washer-smell", difficulty: 1, minutes: 90 },
       { slug: "shrunk-sweater", difficulty: 1, minutes: 60 },
       { slug: "iron-shirt", difficulty: 1, minutes: 10 },
+      { slug: "wine-stain", difficulty: 1, minutes: 20 },
+      { slug: "blood-stain", difficulty: 1, minutes: 20 },
+      { slug: "sweat-stains", difficulty: 1, minutes: 60 },
+      { slug: "down-jacket", difficulty: 1, minutes: 120 },
+      { slug: "sew-button", difficulty: 1, minutes: 10 },
     ],
   },
   {
@@ -76,6 +109,11 @@ export const structure = [
       { slug: "cabinet-door", difficulty: 1, minutes: 15 },
       { slug: "sticky-drawer", difficulty: 1, minutes: 20 },
       { slug: "furniture-scratch", difficulty: 1, minutes: 15 },
+      { slug: "stuck-zipper", difficulty: 1, minutes: 15 },
+      { slug: "stripped-screw", difficulty: 1, minutes: 20 },
+      { slug: "water-ring", difficulty: 1, minutes: 15 },
+      { slug: "office-chair", difficulty: 2, minutes: 30 },
+      { slug: "anchor-furniture", difficulty: 2, minutes: 30 },
     ],
   },
   {
@@ -84,6 +122,30 @@ export const structure = [
       { slug: "burnt-pan", difficulty: 1, minutes: 40 },
       { slug: "microwave-clean", difficulty: 1, minutes: 15 },
       { slug: "sharpen-knife", difficulty: 2, minutes: 20 },
+      { slug: "oven-clean", difficulty: 1, minutes: 60 },
+      { slug: "cast-iron", difficulty: 1, minutes: 90 },
+      { slug: "cooktop-clean", difficulty: 1, minutes: 15 },
+      { slug: "greasy-cabinets", difficulty: 1, minutes: 30 },
+      { slug: "fruit-flies", difficulty: 1, minutes: 15 },
+    ],
+  },
+  {
+    slug: "heating",
+    guides: [
+      { slug: "radiator-bleed", difficulty: 1, minutes: 15 },
+      { slug: "ac-filter", difficulty: 1, minutes: 30 },
+      { slug: "dry-air", difficulty: 1, minutes: 10 },
+      { slug: "vent-check", difficulty: 1, minutes: 15 },
+      { slug: "heater-safety", difficulty: 1, minutes: 10 },
+    ],
+  },
+  {
+    slug: "safety",
+    guides: [
+      { slug: "gas-smell", difficulty: 1, minutes: 5 },
+      { slug: "smoke-alarm", difficulty: 1, minutes: 20 },
+      { slug: "pipe-burst", difficulty: 1, minutes: 10 },
+      { slug: "fire-extinguisher", difficulty: 1, minutes: 5 },
     ],
   },
 ] as const;

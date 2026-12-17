@@ -1,4 +1,4 @@
-import { useI18n, type Lang } from "./i18n";
+import { LANG_LABELS, useI18n, type Lang } from "./i18n";
 import { ApiError } from "./api";
 
 /** Texts for the admin panel. */
@@ -462,6 +462,124 @@ const dicts: Record<Lang, AdminDict> = {
       steps: "қадамдар (1-ден 50-ге дейін)",
     },
   },
+  uk: {
+    nav: "Адмін",
+    title: "Адмін-панель",
+    tabStats: "Статистика",
+    tabGuides: "Інструкції",
+    tabCategories: "Розділи",
+    tabUsers: "Користувачі",
+
+    users: "Користувачів",
+    verifiedUsers: "З підтвердженим контактом",
+    newUsers7: "Нових за 7 днів",
+    newUsers30: "Нових за 30 днів",
+    guides: "Інструкцій",
+    hiddenGuides: "Прихованих",
+    views: "Переглядів",
+    saves: "Збережень",
+    inProgress: "Розпочато проходжень",
+    signupsTitle: "Реєстрації за 30 днів",
+    signupsTotal: (n) => `усього ${n}`,
+    signupsTooltip: (d, n) => `${d}: ${n}`,
+    tableView: "Таблицею",
+    day: "День",
+    count: "Кількість",
+    topViewed: "Найчастіше переглядають",
+    topSaved: "Найчастіше зберігають",
+    nothingYet: "Поки що немає даних.",
+    hiddenMark: "прихована",
+
+    newGuide: "Нова інструкція",
+    search: "Пошук за назвою",
+    allCategories: "Усі розділи",
+    allStatuses: "Усі",
+    visible: "Опубліковані",
+    hidden: "Приховані",
+    show: "Показати",
+    hide: "Приховати",
+    edit: "Змінити",
+    delete: "Видалити",
+    confirmDeleteGuide: (t) => `Видалити інструкцію «${t}»? Вона зникне й зі збережених у користувачів. Скасувати не можна.`,
+    colTitle: "Назва",
+    colCategory: "Розділ",
+    colLanguages: "Мови",
+    colViews: "Перегляди",
+    colSaves: "Збер.",
+    noGuides: "Нічого не знайдено.",
+
+    editGuide: "Редагування інструкції",
+    createGuide: "Нова інструкція",
+    back: "← Усі інструкції",
+    category: "Розділ",
+    difficulty: "Складність",
+    minutes: "Час, хвилин",
+    hiddenCheckbox: "Приховати із сайту",
+    hiddenHint: "Приховану інструкцію бачать лише адміни. Зручно для чернеток.",
+    language: "Мова тексту",
+    langRequired: "обов’язково",
+    langOptional: "необов’язково: без перекладу буде показано російський текст",
+    langEmpty: "не заповнено",
+    fTitle: "Назва",
+    fSummary: "Короткий опис",
+    fWarning: "Попередження",
+    fTools: "Що знадобиться",
+    fSteps: "Кроки",
+    oneLine: "по одному на рядок",
+    stepsCount: (n) => `кроків: ${n}`,
+    stepsMismatch: "У всіх мовах має бути однакова кількість кроків: за номерами кроків зберігається прогрес користувачів.",
+    save: "Зберегти",
+    saved: "Збережено",
+    view: "Відкрити на сайті",
+
+    newCategory: "Новий розділ",
+    slug: "Адреса",
+    slugHint: "Латиниця, цифри й дефіс: потрапляє в посилання /topics/адреса",
+    nameIn: (l) => `Назва (${l})`,
+    guidesIn: (n) => `інструкцій: ${n}`,
+    add: "Додати",
+    cancel: "Скасувати",
+    confirmDeleteCategory: (n) => `Видалити розділ «${n}»?`,
+
+    searchUsers: "Пошта, телефон або ім’я",
+    colUser: "Користувач",
+    colJoined: "Реєстрація",
+    colActivity: "Активність",
+    admin: "адмін",
+    blocked: "заблоковано",
+    you: "це ви",
+    makeAdmin: "Зробити адміном",
+    removeAdmin: "Зняти адміна",
+    block: "Заблокувати",
+    unblock: "Розблокувати",
+    confirmBlock: (w) => `Заблокувати ${w}? Користувач одразу вийде з усіх пристроїв і не зможе увійти.`,
+    confirmDeleteUser: (w) => `Видалити акаунт ${w} з усіма збереженими й прогресом? Скасувати не можна.`,
+    activity: (s, p) => `збережено ${s}, розпочато ${p}`,
+    totalUsers: (n) => `Усього: ${n}`,
+    more: "Показати ще",
+
+    errors: {
+      forbidden: "Немає прав адміністратора.",
+      invalid_guide: "Перевірте поле",
+      steps_mismatch: "У всіх мовах має бути однакова кількість кроків.",
+      invalid_category: "Перевірте поле",
+      slug_taken: "Цю адресу вже зайнято іншим розділом.",
+      category_not_empty: "У розділі є інструкції. Спершу перенесіть або видаліть їх.",
+      self: "Цю дію не можна застосувати до свого акаунта.",
+      not_found: "Не знайдено. Можливо, уже видалено.",
+    },
+    fields: {
+      category: "розділ",
+      difficulty: "складність",
+      minutes: "час (1–1440 хвилин)",
+      slug: "адреса",
+      title: "назва",
+      summary: "опис",
+      warning: "попередження",
+      tools: "що знадобиться",
+      steps: "кроки (від 1 до 50)",
+    },
+  },
 };
 
 export function useAdminT() {
@@ -476,7 +594,8 @@ export function useAdminT() {
     if (!field) return base;
     const [a, b] = field.split(".");
     const name = d.fields[b ?? a] ?? field;
-    return `${base}: ${b ? `${a.toUpperCase().replace("KK", "KZ")} — ` : ""}${name}.`;
+    const langLabel = LANG_LABELS[a as Lang]?.short ?? a.toUpperCase();
+    return `${base}: ${b ? `${langLabel} — ` : ""}${name}.`;
   };
   return { d, errorText };
 }

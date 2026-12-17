@@ -15,7 +15,7 @@ model Category {
   guides       Guide[]
 }
 
-/// Category name in one language ("ru", "en", "kk").
+/// Category name in one language ("ru", "en", "kk", "uk").
 model CategoryTranslation {
   categoryId Int
   locale     String
@@ -48,7 +48,7 @@ model Guide {
   @@index([views])
 }
 
-/// Guide texts in one language ("ru", "en", "kk").
+/// Guide texts in one language ("ru", "en", "kk", "uk").
 model GuideTranslation {
   guideId Int
   locale  String

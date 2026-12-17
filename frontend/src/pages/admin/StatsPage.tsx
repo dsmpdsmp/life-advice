@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { useLoad } from "../../hooks";
-import { useI18n, type Lang } from "../../i18n";
+import { INTL_LOCALES, useI18n, type Lang } from "../../i18n";
 import { useAdminT } from "../../i18n-admin";
 import { ErrorNote, SkeletonRows } from "../../components/ui";
 import { admin, type Stats } from "./data";
 
-const locale = (lang: Lang) => (lang === "kk" ? "kk-KZ" : lang === "en" ? "en-GB" : "ru-RU");
+const locale = (lang: Lang) => INTL_LOCALES[lang];
 const fmtNum = (n: number, lang: Lang) => n.toLocaleString(locale(lang));
 const fmtDay = (iso: string, lang: Lang) =>
   new Date(iso + "T00:00:00Z").toLocaleDateString(locale(lang), { day: "numeric", month: "short", timeZone: "UTC" });

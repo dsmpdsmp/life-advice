@@ -31,10 +31,15 @@ export function pendingContact(u: User): { kind: "email" | "phone"; value: strin
   return null;
 }
 
-/** "+77011234567" → "+7 701 123 45 67" for Kazakh/Russian numbers, as is otherwise. */
+/**
+ * "+77011234567" → "+7 701 123 45 67" for Kazakh/Russian numbers,
+ * "+380671234567" → "+380 67 123 45 67" for Ukrainian ones, as is otherwise.
+ */
 export function formatPhone(p: string) {
   const m = p.match(/^\+7(\d{3})(\d{3})(\d{2})(\d{2})$/);
-  return m ? `+7 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : p;
+  if (m) return `+7 ${m[1]} ${m[2]} ${m[3]} ${m[4]}`;
+  const ua = p.match(/^\+380(\d{2})(\d{3})(\d{2})(\d{2})$/);
+  return ua ? `+380 ${ua[1]} ${ua[2]} ${ua[3]} ${ua[4]}` : p;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

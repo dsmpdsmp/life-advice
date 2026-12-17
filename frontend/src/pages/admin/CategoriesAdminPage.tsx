@@ -10,7 +10,7 @@ import { admin, categoryName, type AdminCategory } from "./data";
 type Draft = { slug: string; names: Record<Lang, string> };
 const toDraft = (c?: AdminCategory): Draft => ({
   slug: c?.slug ?? "",
-  names: { ru: c?.names.ru ?? "", en: c?.names.en ?? "", kk: c?.names.kk ?? "" },
+  names: Object.fromEntries(LANGS.map((l) => [l, c?.names[l] ?? ""])) as Record<Lang, string>,
 });
 
 function CategoryForm({ initial, onSave, onCancel }: { initial?: AdminCategory; onSave: (d: Draft) => Promise<void>; onCancel: () => void }) {

@@ -1,15 +1,19 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
-export const LANGS = ["ru", "en", "kk"] as const;
+export const LANGS = ["ru", "en", "kk", "uk"] as const;
 export type Lang = (typeof LANGS)[number];
 
-/** Short labels for the switcher. Kazakh uses the familiar country code. */
+/** Short labels for the switcher. Kazakh and Ukrainian use the familiar country codes. */
 export const LANG_LABELS: Record<Lang, { short: string; name: string }> = {
   ru: { short: "RU", name: "Русский" },
   en: { short: "EN", name: "English" },
   kk: { short: "KZ", name: "Қазақша" },
+  uk: { short: "UA", name: "Українська" },
 };
+
+/** Locale tags for dates and numbers (Intl). */
+export const INTL_LOCALES: Record<Lang, string> = { ru: "ru-RU", en: "en-GB", kk: "kk-KZ", uk: "uk-UA" };
 
 type Dict = {
   metaTitle: string;
@@ -55,6 +59,7 @@ type Dict = {
   footer: string;
 };
 
+/** Russian and Ukrainian share these rules: 1 інструкція, 2 інструкції, 5 інструкцій. */
 function ruPlural(n: number, one: string, few: string, many: string) {
   const m10 = n % 10;
   const m100 = n % 100;
@@ -185,6 +190,47 @@ const dicts: Record<Lang, Dict> = {
     notFoundText: "Сілтеме ескірген болуы мүмкін.",
     loadError: "Жүктеу мүмкін болмады. Бетті жаңартыңыз немесе кейінірек қайталап көріңіз.",
     footer: "Нұсқаулықтар анықтама үшін берілген. Күмәндансаңыз, әсіресе электр мен газға қатысты, шеберді шақырыңыз.",
+  },
+  uk: {
+    metaTitle: "life advice — як зробити вдома власноруч",
+    navTopics: "Розділи",
+    navSaved: "Збережені",
+    langLabel: "Мова",
+    themeToDark: "Темна тема",
+    themeToLight: "Світла тема",
+    skipToContent: "Перейти до змісту",
+    homeTitle: "Як полагодити, замінити й відмити вдома",
+    homeSubtitle: "Короткі покрокові інструкції для побутових справ.",
+    homePopular: "Популярні інструкції",
+    searchLabel: "Пошук інструкції",
+    searchPlaceholder: "Наприклад: тече кран",
+    searchResults: (n) => ruPlural(n, "результат", "результати", "результатів"),
+    searchEmpty: (q) => `За запитом «${q}» нічого немає`,
+    searchHint: ["Спробуйте інші слова, наприклад «унітаз», «розетка» або «вікно», або перегляньте ", "усі розділи", "."],
+    guidesCount: (n) => ruPlural(n, "інструкція", "інструкції", "інструкцій"),
+    suggestNone: "Нічого не знайшлося",
+    suggestAll: (n) => `Усі результати (${n})`,
+    difficulty: ["Легко", "Середньо", "Складно"],
+    minutes: (m) => `${m} хв`,
+    hours: (h) => `${h} год`,
+    save: "Зберегти",
+    saved: "Збережено",
+    copyLink: "Скопіювати посилання",
+    linkCopied: "Посилання скопійовано",
+    linkPrompt: "Посилання на інструкцію",
+    important: "Важливо",
+    tools: "Знадобиться",
+    steps: "Що робити",
+    stepsHint: "Натисніть на крок, щоб позначити його виконаним.",
+    savedTitle: "Збережені",
+    savedNote: "Зберігаються в цьому браузері.",
+    savedEmptyTitle: "Поки що порожньо",
+    savedEmptyText: "Натисніть «Зберегти» на сторінці інструкції, щоб вона з’явилася тут.",
+    toHome: "На головну",
+    notFoundTitle: "Такої сторінки немає",
+    notFoundText: "Можливо, посилання застаріло.",
+    loadError: "Не вдалося завантажити. Оновіть сторінку або спробуйте пізніше.",
+    footer: "Інструкції для довідки. Якщо сумніваєтеся, особливо з електрикою та газом, покличте майстра.",
   },
 };
 

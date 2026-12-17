@@ -71,6 +71,22 @@ const paths: Record<string, ReactNode> = {
       <path d="M10.5 8.5V7a1.5 1.5 0 0 1 3 0v1.5" />
     </>
   ),
+  // Отопление и климат: a radiator
+  heating: (
+    <>
+      <rect x="4" y="6" width="16" height="12" rx="2" />
+      <path d="M8 6v12M12 6v12M16 6v12" />
+      <path d="M6.5 18v2.5M17.5 18v2.5" />
+      <path d="M2 8.5h2" />
+    </>
+  ),
+  // Безопасность: a shield with a check mark
+  safety: (
+    <>
+      <path d="M12 3 5 5.8v5.4c0 4.4 3 8.2 7 9.8 4-1.6 7-5.4 7-9.8V5.8L12 3Z" />
+      <path d="m9 12 2.2 2.2L15.5 10" />
+    </>
+  ),
 };
 
 // Any other section: a house

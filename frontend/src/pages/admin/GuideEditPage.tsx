@@ -10,6 +10,7 @@ import { admin, categoryName, type AdminGuide } from "./data";
 
 type Text = { title: string; summary: string; warning: string; tools: string; steps: string };
 const emptyText: Text = { title: "", summary: "", warning: "", tools: "", steps: "" };
+const emptyTexts = () => Object.fromEntries(LANGS.map((l) => [l, emptyText])) as Record<Lang, Text>;
 const countLines = (s: string) => s.split("\n").filter((l) => l.trim()).length;
 const isFilled = (t: Text) => Object.values(t).some((v) => v.trim());
 
@@ -45,7 +46,7 @@ export function GuideEditPage() {
   const [difficulty, setDifficulty] = useState("1");
   const [minutes, setMinutes] = useState("15");
   const [hidden, setHidden] = useState(true);
-  const [texts, setTexts] = useState<Record<Lang, Text>>({ ru: emptyText, en: emptyText, kk: emptyText });
+  const [texts, setTexts] = useState<Record<Lang, Text>>(emptyTexts);
   const [tab, setTab] = useState<Lang>("ru");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -59,7 +60,7 @@ export function GuideEditPage() {
       setDifficulty(String(g.difficulty));
       setMinutes(String(g.minutes));
       setHidden(g.hidden);
-      const next = { ru: emptyText, en: emptyText, kk: emptyText };
+      const next = emptyTexts();
       for (const l of LANGS) {
         const x = g.translations[l];
         if (x) next[l] = { title: x.title, summary: x.summary, warning: x.warning ?? "", tools: x.tools.join("\n"), steps: x.steps.join("\n") };

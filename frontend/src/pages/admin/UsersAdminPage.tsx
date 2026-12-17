@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { formatPhone, useAuth } from "../../auth";
-import { useI18n } from "../../i18n";
+import { INTL_LOCALES, useI18n } from "../../i18n";
 import { useAdminT } from "../../i18n-admin";
 import { FormError, TextButton } from "../../components/form";
 import { ErrorNote, SkeletonRows } from "../../components/ui";
@@ -67,7 +67,7 @@ export function UsersAdminPage() {
 
   if (failed) return <ErrorNote />;
   const date = (iso: string) =>
-    new Date(iso).toLocaleDateString(lang === "kk" ? "kk-KZ" : lang === "en" ? "en-GB" : "ru-RU", { dateStyle: "medium" });
+    new Date(iso).toLocaleDateString(INTL_LOCALES[lang], { dateStyle: "medium" });
 
   return (
     <div>

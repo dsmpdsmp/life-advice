@@ -4,7 +4,7 @@ import { LANGS, LANG_LABELS, useI18n } from "../i18n";
 import { CheckIcon, ChevronDownIcon, GlobeIcon } from "./icons";
 
 /**
- * Language menu: a compact "RU ▾" button that opens the three languages.
+ * Language menu: a compact "RU ▾" button that opens the list of languages.
  * Arrows move through them, Enter picks one, Escape or a click outside closes.
  */
 export function LangSwitcher() {

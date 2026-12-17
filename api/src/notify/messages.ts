@@ -27,6 +27,14 @@ const texts: Record<Locale, { subject: Record<Purpose, string>; body: (code: str
     },
     body: (code) => `life advice коды: ${code}. 10 минут жарамды. Оны ешкімге айтпаңыз.`,
   },
+  uk: {
+    subject: {
+      verify: "Код підтвердження life advice",
+      reset: "Скидання пароля life advice",
+      change: "Підтвердження контакту life advice",
+    },
+    body: (code) => `Код life advice: ${code}. Діє 10 хвилин. Нікому його не повідомляйте.`,
+  },
 };
 
 export function codeMessage(locale: Locale, purpose: Purpose, code: string) {

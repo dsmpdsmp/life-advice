@@ -12,7 +12,8 @@ import { DEFAULT_LOCALE, type Locale } from "./content/structure.js";
  * the tools and the steps. A word at the start of a word beats one inside a word.
  * Guides where every query word was found come first; if there are none, guides
  * matching any word are shown. A query typed in the wrong keyboard layout
- * ("rfr gjxbybnm rhfy") is retried as Russian ("как починить кран").
+ * ("rfr gjxbybnm rhfy") is retried in the site language's Cyrillic layout:
+ * Ukrainian for "uk" ("zr gjkfujlbnb rhfy" → "як полагодити кран"), Russian otherwise.
  */
 
 const MAX_QUERY = 200;
@@ -21,12 +22,17 @@ const MAX_WORDS = 8;
 const WEIGHTS = { title: 10, category: 4, summary: 3, tools: 2, steps: 1 } as const;
 type Field = keyof typeof WEIGHTS;
 
-/** Lowercase, ё → е, every run of non-letters and non-digits becomes one space. */
+/**
+ * Lowercase, ё → е, ґ → г, an apostrophe inside a word is dropped ("м’який", "м'який" and
+ * "мякий" all become "мякий"), every run of non-letters and non-digits becomes one space.
+ */
 export function normalize(s: string): string {
   return s
     .normalize("NFKC")
     .toLowerCase()
     .replaceAll("ё", "е")
+    .replaceAll("ґ", "г")
+    .replace(/(?<=\p{L})['’ʼ](?=\p{L})/gu, "")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
@@ -51,13 +57,18 @@ export function queryWords(q: unknown): string[] {
 
 const EN = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`";
 const RU = "йцукенгшщзхъфывапролджэячсмитьбюё";
+const UK = "йцукенгшщзхїфівапролджєячсмитьбю'";
 
-/** "ghbdtn" → "привет", for a query typed with the English layout on. Null when not applicable. */
-export function fromWrongLayout(q: string): string | null {
+/**
+ * "ghbdtn" → "привет" ("ghbdsn" → "привіт" for Ukrainian), for a query typed with the English
+ * layout on. Null when not applicable.
+ */
+export function fromWrongLayout(q: string, lang: Locale = DEFAULT_LOCALE): string | null {
   if (!/[a-z]/i.test(q) || /\p{Script=Cyrillic}/u.test(q)) return null;
+  const target = lang === "uk" ? UK : RU;
   return [...q.toLowerCase()].map((c) => {
     const i = EN.indexOf(c);
-    return i === -1 ? c : RU[i];
+    return i === -1 ? c : target[i];
   }).join("");
 }
 
@@ -147,7 +158,7 @@ export async function searchGuides(
 
   const found = attempt(words, q);
   if (found.length) return found;
-  const switched = fromWrongLayout(q);
+  const switched = fromWrongLayout(q, lang);
   const switchedWords = switched ? queryWords(switched) : [];
   return switchedWords.length ? attempt(switchedWords, switched!) : [];
 }
