@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useAdminT } from "../i18n-admin";
 import { useI18n } from "../i18n";
+import { useDisclaimer } from "../i18n-disclaimer";
 import { useSaved } from "../saved";
 import { useAuth, type User } from "../auth";
 import { useAccountT } from "../i18n-account";
@@ -71,6 +72,7 @@ function Avatar({ user }: { user: User }) {
 
 export function Layout() {
   const { t } = useI18n();
+  const dc = useDisclaimer();
   const { a } = useAccountT();
   const { ids } = useSaved();
   const { user } = useAuth();
@@ -169,7 +171,12 @@ export function Layout() {
         </div>
       </main>
 
-      <footer className={`mx-auto w-full px-5 py-8 text-sm text-muted ${width}`}>{t.footer}</footer>
+      <footer className={`mx-auto w-full px-5 py-8 text-sm text-muted ${width}`}>
+        {t.footer}{" "}
+        <Link to="/disclaimer" className="soft-underline text-fg">
+          {dc.title}
+        </Link>
+      </footer>
     </div>
   );
 }

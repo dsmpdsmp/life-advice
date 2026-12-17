@@ -10,6 +10,7 @@ import { TopicPage } from "./pages/TopicPage";
 import { GuidePage } from "./pages/GuidePage";
 import { SearchPage } from "./pages/SearchPage";
 import { SavedPage } from "./pages/SavedPage";
+import { DisclaimerPage } from "./pages/DisclaimerPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { LoginPage } from "./pages/auth/LoginPage";
 import { RegisterPage } from "./pages/auth/RegisterPage";
@@ -45,6 +46,7 @@ export default function App() {
             <Route path="guides/:id" element={<GuidePage />} />
             <Route path="search" element={<SearchPage />} />
             <Route path="saved" element={<SavedPage />} />
+            <Route path="disclaimer" element={<DisclaimerPage />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
             <Route path="verify" element={<VerifyPage />} />

@@ -5,6 +5,7 @@ import { pageUrl } from "../native";
 import { useAuth } from "../auth";
 import { useLoad } from "../hooks";
 import { useI18n } from "../i18n";
+import { useDisclaimer } from "../i18n-disclaimer";
 import { useSaved } from "../saved";
 import { BookmarkIcon } from "../components/icons";
 import { Skeleton, SkeletonRows } from "../components/ui";
@@ -13,6 +14,7 @@ import { NotFoundPage } from "./NotFoundPage";
 export function GuidePage() {
   const id = Number(useParams().id);
   const { lang, t, duration } = useI18n();
+  const dc = useDisclaimer();
   const guide = useLoad(() => api.guide(lang, id), [id, lang]);
   const { isSaved, toggle } = useSaved();
   const { user } = useAuth();
@@ -177,6 +179,13 @@ export function GuidePage() {
         </ol>
         <p className="mt-3 text-sm text-muted">{t.stepsHint}</p>
       </section>
+
+      <aside className="mt-12 rounded-xl bg-subtle px-4 py-3.5 text-sm leading-relaxed text-muted">
+        {dc.guideNote}{" "}
+        <Link to="/disclaimer" className="soft-underline text-fg">
+          {dc.guideLink}
+        </Link>
+      </aside>
     </article>
   );
 }

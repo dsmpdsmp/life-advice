@@ -369,6 +369,7 @@ docker compose exec api npm run make-admin -- 1 --remove    # снять пра�
 ## Языки и новые инструкции
 
 - Тексты интерфейса — в `frontend/src/i18n.tsx` и `frontend/src/i18n-account.ts` (вход и аккаунт), по словарю на язык.
+  Отказ от ответственности (страница `/disclaimer` и короткая заметка внизу каждой инструкции) — в `frontend/src/i18n-disclaimer.ts`.
   Тексты админ-панели — в `frontend/src/i18n-admin.ts`. Тексты писем и SMS с кодами — в `api/src/notify/messages.ts`.
 - Инструкции удобнее добавлять через админ-панель: так не нужно пересобирать сайт.
 - Стартовые инструкции — в `api/src/content/`: `structure.ts` описывает разделы и инструкции,
