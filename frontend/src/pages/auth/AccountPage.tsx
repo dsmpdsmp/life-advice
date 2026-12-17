@@ -56,10 +56,18 @@ export function AccountPage() {
         </p>
       )}
 
-      <InProgress />
-      <Profile user={user} />
-      <Contacts user={user} />
-      <ChangePassword />
+      <Section title={a.inProgress}>
+        <InProgressList />
+      </Section>
+      <Section title={a.profile}>
+        <ProfileForm user={user} />
+      </Section>
+      <Section title={a.contacts}>
+        <ContactList user={user} />
+      </Section>
+      <Section title={a.changePassword}>
+        <PasswordForm />
+      </Section>
 
       <div className="mt-12 border-t border-line pt-6">
         <Button
@@ -75,20 +83,28 @@ export function AccountPage() {
         </Button>
       </div>
 
-      <DeleteAccount />
+      <details className="group mt-12">
+        <summary className="cursor-pointer text-sm text-muted hover:text-fg">{a.deleteTitle}</summary>
+        <div className="mt-4">
+          <DeleteForm />
+        </div>
+      </details>
     </div>
   );
 }
 
-function InProgress() {
+/** Guides with some steps ticked off, newest first. Shared with the account menu. */
+export function InProgressList({ onPick }: { onPick?: () => void }) {
   const { lang } = useI18n();
   const { a } = useAccountT();
   const list = useLoad(async () => {
-    const { progress } = await send<{ progress: { guideId: number; done: number[]; total: number }[] }>(
-      "GET",
-      "/me/progress",
+    const { progress } = await send<{
+      progress: { guideId: number; done: number[]; total: number }[];
+    }>("GET", "/me/progress");
+    const guides = await api.guidesByIds(
+      lang,
+      progress.map((p) => p.guideId),
     );
-    const guides = await api.guidesByIds(lang, progress.map((p) => p.guideId));
     return progress.flatMap((p) => {
       const g = guides.items.find((x) => x.id === p.guideId);
       return g ? [{ guide: g, done: p.done.length, total: p.total }] : [];
@@ -96,27 +112,29 @@ function InProgress() {
   }, [lang]);
 
   return (
-    <Section title={a.inProgress}>
+    <>
       {list.data && list.data.length === 0 && <p className="text-muted">{a.inProgressEmpty}</p>}
       {list.data && list.data.length > 0 && (
         <ul className="border-t border-line">
           {list.data.map((x) => (
             <li key={x.guide.id} className="border-b border-line">
-              <Link to={`/guides/${x.guide.id}`} className="group flex items-baseline justify-between gap-4 py-4">
+              <Link
+                to={`/guides/${x.guide.id}`}
+                onClick={onPick}
+                className="group flex items-baseline justify-between gap-4 py-4"
+              >
                 <span className="group-hover:underline group-hover:underline-offset-4">{x.guide.title}</span>
-                <span className="shrink-0 text-sm text-muted tabular-nums">
-                  {a.stepsDone(x.done, x.total)}
-                </span>
+                <span className="shrink-0 text-sm text-muted tabular-nums">{a.stepsDone(x.done, x.total)}</span>
               </Link>
             </li>
           ))}
         </ul>
       )}
-    </Section>
+    </>
   );
 }
 
-function Profile({ user }: { user: User }) {
+export function ProfileForm({ user }: { user: User }) {
   const { a, errorText } = useAccountT();
   const { setUser } = useAuth();
   const [name, setName] = useState(user.name ?? "");
@@ -137,38 +155,46 @@ function Profile({ user }: { user: User }) {
   }
 
   return (
-    <Section title={a.profile}>
-      <form onSubmit={submit} className="max-w-sm space-y-4">
-        <Field
-          label={a.nameField}
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value);
-            setMsg({});
-          }}
-          autoComplete="name"
-          maxLength={60}
-        />
-        <FormError>{msg.error}</FormError>
-        <Notice>{msg.ok}</Notice>
-        <Button busy={busy} variant="quiet">
-          {a.save}
-        </Button>
-        <p className="text-sm text-muted">{a.languageNote}</p>
-      </form>
-    </Section>
+    <form onSubmit={submit} className="max-w-sm space-y-4">
+      <Field
+        label={a.nameField}
+        value={name}
+        onChange={(e) => {
+          setName(e.target.value);
+          setMsg({});
+        }}
+        autoComplete="name"
+        maxLength={60}
+      />
+      <FormError>{msg.error}</FormError>
+      <Notice>{msg.ok}</Notice>
+      <Button busy={busy} variant="quiet">
+        {a.save}
+      </Button>
+      <p className="text-sm text-muted">{a.languageNote}</p>
+    </form>
   );
 }
 
-function Contacts({ user }: { user: User }) {
+export function ContactList({ user }: { user: User }) {
   const { a, errorText } = useAccountT();
   const { setUser } = useAuth();
   const [editing, setEditing] = useState<"email" | "phone" | null>(null);
   const [error, setError] = useState("");
 
   const rows = [
-    { kind: "email" as const, label: a.email, value: user.email, ok: user.emailVerified },
-    { kind: "phone" as const, label: a.phone, value: user.phone && formatPhone(user.phone), ok: user.phoneVerified },
+    {
+      kind: "email" as const,
+      label: a.email,
+      value: user.email,
+      ok: user.emailVerified,
+    },
+    {
+      kind: "phone" as const,
+      label: a.phone,
+      value: user.phone && formatPhone(user.phone),
+      ok: user.phoneVerified,
+    },
   ];
 
   async function remove(kind: "email" | "phone") {
@@ -182,7 +208,7 @@ function Contacts({ user }: { user: User }) {
   }
 
   return (
-    <Section title={a.contacts}>
+    <>
       <ul className="border-t border-line">
         {rows.map((row) => {
           const other = rows.find((r) => r.kind !== row.kind)!;
@@ -191,10 +217,10 @@ function Contacts({ user }: { user: User }) {
               <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
                 <div className="min-w-0">
                   <p className="text-sm text-muted">{row.label}</p>
-                  <p className="mt-0.5 break-all">
-                    {row.value ?? "—"}
+                  <p className="mt-0.5">
+                    <span className="break-all">{row.value ?? "—"}</span>
                     {row.value && (
-                      <span className={`ml-2 text-sm ${row.ok ? "text-accent" : "text-warn"}`}>
+                      <span className={`ml-2 text-sm whitespace-nowrap ${row.ok ? "text-accent" : "text-warn"}`}>
                         {row.ok ? a.verified : a.notVerified}
                       </span>
                     )}
@@ -222,7 +248,7 @@ function Contacts({ user }: { user: User }) {
       <div className="mt-3">
         <FormError>{error}</FormError>
       </div>
-    </Section>
+    </>
   );
 }
 
@@ -242,7 +268,9 @@ function ContactEditor({ kind, onClose }: { kind: "email" | "phone"; onClose: ()
     setBusy(true);
     setError("");
     try {
-      const r = await send<{ resendAfter: number }>("POST", "/me/contact", { login });
+      const r = await send<{ resendAfter: number }>("POST", "/me/contact", {
+        login,
+      });
       resend.start(r.resendAfter);
       setSent(true);
     } catch (err) {
@@ -257,7 +285,10 @@ function ContactEditor({ kind, onClose }: { kind: "email" | "phone"; onClose: ()
     setBusy(true);
     setError("");
     try {
-      const r = await send<{ user: User }>("POST", "/me/contact/confirm", { login, code });
+      const r = await send<{ user: User }>("POST", "/me/contact/confirm", {
+        login,
+        code,
+      });
       setUser(r.user);
       onClose();
     } catch (err) {
@@ -309,7 +340,7 @@ function ContactEditor({ kind, onClose }: { kind: "email" | "phone"; onClose: ()
   );
 }
 
-function ChangePassword() {
+export function PasswordForm() {
   const { a, errorText } = useAccountT();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -332,36 +363,34 @@ function ChangePassword() {
   }
 
   return (
-    <Section title={a.changePassword}>
-      <form onSubmit={submit} className="max-w-sm space-y-4">
-        <PasswordField
-          label={a.currentPassword}
-          value={current}
-          onChange={(e) => setCurrent(e.target.value)}
-          autoComplete="current-password"
-          required
-        />
-        <PasswordField
-          label={a.newPassword}
-          hint={a.passwordHint}
-          value={next}
-          onChange={(e) => setNext(e.target.value)}
-          autoComplete="new-password"
-          minLength={8}
-          maxLength={200}
-          required
-        />
-        <FormError>{msg.error}</FormError>
-        <Notice>{msg.ok}</Notice>
-        <Button busy={busy} variant="quiet">
-          {a.changePassword}
-        </Button>
-      </form>
-    </Section>
+    <form onSubmit={submit} className="max-w-sm space-y-4">
+      <PasswordField
+        label={a.currentPassword}
+        value={current}
+        onChange={(e) => setCurrent(e.target.value)}
+        autoComplete="current-password"
+        required
+      />
+      <PasswordField
+        label={a.newPassword}
+        hint={a.passwordHint}
+        value={next}
+        onChange={(e) => setNext(e.target.value)}
+        autoComplete="new-password"
+        minLength={8}
+        maxLength={200}
+        required
+      />
+      <FormError>{msg.error}</FormError>
+      <Notice>{msg.ok}</Notice>
+      <Button busy={busy} variant="quiet">
+        {a.changePassword}
+      </Button>
+    </form>
   );
 }
 
-function DeleteAccount() {
+export function DeleteForm() {
   const { a, errorText } = useAccountT();
   const { setUser } = useAuth();
   const navigate = useNavigate();
@@ -384,22 +413,19 @@ function DeleteAccount() {
   }
 
   return (
-    <details className="group mt-12">
-      <summary className="cursor-pointer text-sm text-muted hover:text-fg">{a.deleteTitle}</summary>
-      <form onSubmit={submit} className="mt-4 max-w-sm space-y-4">
-        <p className="text-sm leading-relaxed text-muted">{a.deleteNote}</p>
-        <PasswordField
-          label={a.password}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-          required
-        />
-        <FormError>{error}</FormError>
-        <Button busy={busy} variant="danger">
-          {a.deleteSubmit}
-        </Button>
-      </form>
-    </details>
+    <form onSubmit={submit} className="max-w-sm space-y-4">
+      <p className="text-sm leading-relaxed text-muted">{a.deleteNote}</p>
+      <PasswordField
+        label={a.password}
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        autoComplete="current-password"
+        required
+      />
+      <FormError>{error}</FormError>
+      <Button busy={busy} variant="danger">
+        {a.deleteSubmit}
+      </Button>
+    </form>
   );
 }

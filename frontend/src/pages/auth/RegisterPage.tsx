@@ -21,7 +21,7 @@ export function RegisterPage() {
   const [done, setDone] = useState(false);
 
   // Already signed in (and not just now): nothing to register
-  if (user && !done) return <Navigate to="/account" replace />;
+  if (user && !done) return <Navigate to="/" replace />;
 
   async function submit(e: FormEvent) {
     e.preventDefault();

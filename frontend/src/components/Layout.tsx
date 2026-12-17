@@ -5,8 +5,9 @@ import { useAdminT } from "../i18n-admin";
 import { useI18n } from "../i18n";
 import { useDisclaimer } from "../i18n-disclaimer";
 import { useSaved } from "../saved";
-import { useAuth, type User } from "../auth";
+import { useAuth } from "../auth";
 import { useAccountT } from "../i18n-account";
+import { AccountMenu } from "./AccountMenu";
 import { BookmarkIcon, GridIcon, LogoMark, SearchIcon, ShieldIcon, UserIcon } from "./icons";
 import { LangSwitcher } from "./LangSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
@@ -60,16 +61,6 @@ function NavItem({
   );
 }
 
-/** First letter of the name (or email) on a round badge; the person icon when there's nothing to show. */
-function Avatar({ user }: { user: User }) {
-  const letter = (user.name || user.email || "").trim().charAt(0).toUpperCase();
-  return (
-    <span className="flex size-6 items-center justify-center rounded-full bg-fg text-xs font-semibold text-bg">
-      {letter || <UserIcon className="size-3.5" />}
-    </span>
-  );
-}
-
 export function Layout() {
   const { t } = useI18n();
   const dc = useDisclaimer();
@@ -113,7 +104,7 @@ export function Layout() {
               label={t.navSaved}
               badge={ids.length}
             />
-            {/* On phones the admin panel is reached from the account page */}
+            {/* On phones the admin panel is reached from the account menu */}
             {user?.role === "admin" && (
               <NavItem to="/admin" icon={<ShieldIcon className="size-[18px]" />} label={d.nav} className="max-sm:hidden" />
             )}
@@ -136,18 +127,7 @@ export function Layout() {
             <ThemeToggle />
             {user !== undefined &&
               (user ? (
-                <NavLink
-                  to="/account"
-                  aria-label={a.navAccount}
-                  title={a.navAccount}
-                  className={({ isActive }) =>
-                    `ml-0.5 flex size-8 items-center justify-center rounded-full transition-[box-shadow,transform] duration-300 hover:scale-105 ${
-                      isActive ? "ring-2 ring-line" : ""
-                    }`
-                  }
-                >
-                  <Avatar user={user} />
-                </NavLink>
+                <AccountMenu user={user} />
               ) : (
                 <NavLink
                   to="/login"

@@ -24,7 +24,7 @@ export function ForgotPage() {
   const [finished, setFinished] = useState(false);
   const resend = useCountdown();
 
-  if (user && !finished) return <Navigate to="/account" replace />;
+  if (user && !finished) return <Navigate to="/" replace />;
 
   async function request(e?: FormEvent) {
     e?.preventDefault();
@@ -48,7 +48,7 @@ export function ForgotPage() {
       const r = await send<{ user: User }>("POST", "/auth/reset/confirm", { login, code, password });
       setFinished(true);
       setUser(r.user);
-      navigate("/account", { replace: true });
+      navigate("/", { replace: true });
     } catch (err) {
       setError(errorText(err));
       setBusy(false);

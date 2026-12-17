@@ -7,10 +7,10 @@ import { useAccountT } from "../../i18n-account";
 import { Button, Field, FormError, PasswordField } from "../../components/form";
 import { AuthShell } from "./AuthShell";
 
-/** Where to go after signing in: the page that sent the visitor here, else the account. */
+/** Where to go after signing in: the page that sent the visitor here, else the home page. */
 export function useReturnTo() {
   const from = (useLocation().state as { from?: string } | null)?.from;
-  return from && from.startsWith("/") && !from.startsWith("//") ? from : "/account";
+  return from && from.startsWith("/") && !from.startsWith("//") ? from : "/";
 }
 
 export function LoginPage() {

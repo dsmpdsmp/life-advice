@@ -83,3 +83,56 @@ export const LogoMark = ({ className }: P) => (
     <path d="M5 11 12 5l7 6v8a1 1 0 0 1-1 1h-3.5v-5h-5v5H6a1 1 0 0 1-1-1v-8Z" />
   </svg>
 );
+
+export const ChevronRightIcon = ({ className }: P) => (
+  <svg {...base} className={className}>
+    <path d="m10 7 5 5-5 5" />
+  </svg>
+);
+
+export const ChevronLeftIcon = ({ className }: P) => (
+  <svg {...base} className={className}>
+    <path d="m14 7-5 5 5 5" />
+  </svg>
+);
+
+export const KeyIcon = ({ className }: P) => (
+  <svg {...base} className={className}>
+    <circle cx="8" cy="15" r="3.5" />
+    <path d="m10.5 12.5 8-8M16 7l2.5 2.5M13.5 9.5 15.5 11.5" />
+  </svg>
+);
+
+export const MailIcon = ({ className }: P) => (
+  <svg {...base} className={className}>
+    <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
+    <path d="m4.5 7 7.5 6 7.5-6" />
+  </svg>
+);
+
+export const PenIcon = ({ className }: P) => (
+  <svg {...base} className={className}>
+    <path d="M4.5 19.5 5.5 15l10-10a2.1 2.1 0 0 1 3 3l-10 10-4 1.5Z" />
+    <path d="m14 6.5 3.5 3.5" />
+  </svg>
+);
+
+export const ProgressIcon = ({ className }: P) => (
+  <svg {...base} className={className}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </svg>
+);
+
+export const LogoutIcon = ({ className }: P) => (
+  <svg {...base} className={className}>
+    <path d="M14 4.5H7a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 7 19.5h7" />
+    <path d="M11 12h9m-3-3 3 3-3 3" />
+  </svg>
+);
+
+export const TrashIcon = ({ className }: P) => (
+  <svg {...base} className={className}>
+    <path d="M4.5 7h15M10 7V5h4v2M6.5 7l1 12.5h9l1-12.5M10.5 10.5v6M13.5 10.5v6" />
+  </svg>
+);

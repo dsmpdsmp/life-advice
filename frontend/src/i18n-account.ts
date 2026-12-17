@@ -76,6 +76,11 @@ type AccountDict = {
   deleteNote: string;
   deleteSubmit: string;
 
+  accountMenu: string;
+  back: string;
+  contactsMenu: string;
+  nameEmpty: string;
+
   savedSynced: string;
   savedSignIn: string;
   verifyBanner: string;
@@ -159,6 +164,11 @@ const dicts: Record<Lang, AccountDict> = {
     deleteTitle: "Удалить аккаунт",
     deleteNote: "Профиль, сохранённые и прогресс удалятся навсегда. Введите пароль для подтверждения.",
     deleteSubmit: "Удалить навсегда",
+
+    accountMenu: "Меню аккаунта",
+    back: "Назад",
+    contactsMenu: "Почта и телефон",
+    nameEmpty: "Имя не указано",
 
     savedSynced: "Синхронизируются с аккаунтом.",
     savedSignIn: "Войдите, чтобы они были на всех устройствах.",
@@ -261,6 +271,11 @@ const dicts: Record<Lang, AccountDict> = {
     deleteNote: "Your profile, saved guides and progress will be gone for good. Enter your password to confirm.",
     deleteSubmit: "Delete forever",
 
+    accountMenu: "Account menu",
+    back: "Back",
+    contactsMenu: "Email and phone",
+    nameEmpty: "No name set",
+
     savedSynced: "Synced with your account.",
     savedSignIn: "Sign in to have them on all your devices.",
     verifyBanner: "Your contact isn't confirmed, so you couldn't reset your password.",
@@ -362,6 +377,11 @@ const dicts: Record<Lang, AccountDict> = {
     deleteNote: "Профиль, сақталғандар мен прогресс біржола жойылады. Растау үшін құпиясөзді енгізіңіз.",
     deleteSubmit: "Біржола жою",
 
+    accountMenu: "Аккаунт мәзірі",
+    back: "Артқа",
+    contactsMenu: "Пошта және телефон",
+    nameEmpty: "Аты көрсетілмеген",
+
     savedSynced: "Аккаунтпен синхрондалады.",
     savedSignIn: "Барлық құрылғыда болуы үшін кіріңіз.",
     verifyBanner: "Байланыс расталмаған: онсыз құпиясөзді қалпына келтіру мүмкін емес.",
@@ -462,6 +482,11 @@ const dicts: Record<Lang, AccountDict> = {
     deleteTitle: "Видалити акаунт",
     deleteNote: "Профіль, збережені інструкції та прогрес буде видалено назавжди. Введіть пароль для підтвердження.",
     deleteSubmit: "Видалити назавжди",
+
+    accountMenu: "Меню акаунта",
+    back: "Назад",
+    contactsMenu: "Пошта і телефон",
+    nameEmpty: "Ім’я не вказано",
 
     savedSynced: "Синхронізуються з акаунтом.",
     savedSignIn: "Увійдіть, щоб вони були на всіх пристроях.",
