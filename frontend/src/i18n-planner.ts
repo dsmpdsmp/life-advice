@@ -24,6 +24,13 @@ type PlannerDict = {
   loading3d: string;
   note3d: string;
   stick: string;
+  presets: string;
+  presetsHint: string;
+  presetsClose: string;
+  presetConfirm: string;
+  presetImageNote: string;
+  presetNames: Record<"one" | "two" | "three" | "office", string>;
+  presetMeta: (rooms: number, m2: number) => string;
   rooms: Record<RoomType, string>;
   furniture: Record<FurnitureType, string>;
   sides: Record<Side, string>;
@@ -111,6 +118,14 @@ const ru: PlannerDict = {
   loading3d: "Загружаем 3D…",
   note3d: "Модель примерная: потолки 2,7 м, подоконник 85 см, мебель — типовых размеров.",
   stick: "Джойстик: идти",
+  presets: "Примеры квартир",
+  presetsHint:
+    "Нет плана под рукой? Откройте готовую квартиру с мебелью и посмотрите, как всё работает — её можно сразу менять.",
+  presetsClose: "Скрыть примеры",
+  presetConfirm: "Заменить ваш план примером? Вернуть его можно кнопкой «Отменить».",
+  presetImageNote: "Картинку плана после этого придётся загрузить заново.",
+  presetNames: { one: "Однушка", two: "Двушка", three: "Трёшка", office: "Двушка с кабинетом" },
+  presetMeta: (n, m2) => `${n} ${n === 1 ? "комната" : n < 5 ? "комнаты" : "комнат"} · ${m2} м²`,
   rooms: {
     living: "Гостиная",
     bedroom: "Спальня",
@@ -271,6 +286,18 @@ const en: PlannerDict = {
   loading3d: "Loading 3D…",
   note3d: "An approximate model: 2.7 m ceilings, 85 cm window sills, furniture of typical sizes.",
   stick: "Joystick: walk",
+  presets: "Sample flats",
+  presetsHint: "No plan at hand? Open a furnished sample flat and see how it all works. You can change it right away.",
+  presetsClose: "Hide samples",
+  presetConfirm: "Replace your plan with a sample? Undo brings it back.",
+  presetImageNote: "You will have to upload the picture of your plan again.",
+  presetNames: {
+    one: "One-room flat",
+    two: "Two-room flat",
+    three: "Three-room flat",
+    office: "Two-room flat with a study",
+  },
+  presetMeta: (n, m2) => `${n} ${n === 1 ? "room" : "rooms"} · ${m2} m²`,
   rooms: {
     living: "Living room",
     bedroom: "Bedroom",
@@ -434,6 +461,14 @@ const kk: PlannerDict = {
   loading3d: "3D жүктелуде…",
   note3d: "Модель шамамен: төбе биіктігі 2,7 м, терезе алды 85 см, жиһаз — әдеттегі өлшемдерде.",
   stick: "Джойстик: жүру",
+  presets: "Пәтер үлгілері",
+  presetsHint:
+    "Жоспар қолыңызда жоқ па? Жиһазы бар дайын пәтерді ашып, бәрі қалай жұмыс істейтінін көріңіз. Оны бірден өзгертуге болады.",
+  presetsClose: "Үлгілерді жасыру",
+  presetConfirm: "Жоспарыңызды үлгімен ауыстыру керек пе? Оны «Болдырмау» батырмасы қайтарады.",
+  presetImageNote: "Жоспар суретін кейін қайта жүктеу керек болады.",
+  presetNames: { one: "Бір бөлмелі", two: "Екі бөлмелі", three: "Үш бөлмелі", office: "Кабинеті бар екі бөлмелі" },
+  presetMeta: (n, m2) => `${n} бөлме · ${m2} м²`,
   rooms: {
     living: "Қонақ бөлме",
     bedroom: "Жатын бөлме",
@@ -596,6 +631,14 @@ const uk: PlannerDict = {
   loading3d: "Завантажуємо 3D…",
   note3d: "Модель приблизна: стелі 2,7 м, підвіконня 85 см, меблі — типових розмірів.",
   stick: "Джойстик: іти",
+  presets: "Приклади квартир",
+  presetsHint:
+    "Немає плану під рукою? Відкрийте готову квартиру з меблями й подивіться, як усе працює — її можна одразу змінювати.",
+  presetsClose: "Сховати приклади",
+  presetConfirm: "Замінити ваш план прикладом? Повернути його можна кнопкою «Скасувати».",
+  presetImageNote: "Картинку плану після цього доведеться завантажити знову.",
+  presetNames: { one: "Однокімнатна", two: "Двокімнатна", three: "Трикімнатна", office: "Двокімнатна з кабінетом" },
+  presetMeta: (n, m2) => `${n} ${n === 1 ? "кімната" : n < 5 ? "кімнати" : "кімнат"} · ${m2} м²`,
   rooms: {
     living: "Вітальня",
     bedroom: "Спальня",

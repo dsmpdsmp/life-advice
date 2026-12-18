@@ -13,6 +13,7 @@ import {
   type Problem,
   type Variant,
 } from "../planner/layout";
+import { buildPreset, PRESET_IDS, presetArea, presetLivingRooms, type PresetId } from "../planner/presets";
 import { loadImage, usePlanStore } from "../planner/store";
 import {
   emptyPlan,
@@ -42,6 +43,7 @@ export function PlannerPage() {
   const { plan, setPlan, image, setImage, saved } = usePlanStore();
   const [mode, setMode] = useState<Mode>("plan");
   const [show3d, setShow3d] = useState(false);
+  const [showPresets, setShowPresets] = useState(false);
   const [selection, setSelection] = useState<Selection>(null);
   const [history, setHistory] = useState<Plan[]>([]);
   const [fitKey, setFitKey] = useState(0);
@@ -73,6 +75,19 @@ export function PlannerPage() {
     if (!last) return;
     setHistory((h) => h.slice(0, -1));
     setPlan(last);
+  };
+
+  const empty = !plan.rooms.length && !image;
+  const openPreset = (id: PresetId) => {
+    if (!empty && !window.confirm(image ? `${p.presetConfirm} ${p.presetImageNote}` : p.presetConfirm)) return;
+    commit(buildPreset(id));
+    setImage(null);
+    setSelection(null);
+    setShowPresets(false);
+    setMode("furniture");
+    setScalePts([]);
+    setShow3d(true);
+    setFitKey((k) => k + 1);
   };
 
   const room = plan.rooms.find((r) => r.id === selection?.room) ?? null;
@@ -209,7 +224,10 @@ export function PlannerPage() {
             {p.step3d}
           </button>
         </div>
-        <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 text-sm ${show3d ? "invisible" : ""}`}>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          <ToolButton onClick={() => setShowPresets(!showPresets)} active={showPresets} disabled={empty}>
+            {p.presets}
+          </ToolButton>
           <ToolButton onClick={undo} disabled={!history.length}>
             {p.undo}
           </ToolButton>
@@ -221,12 +239,16 @@ export function PlannerPage() {
               setSelection(null);
               setFitKey((k) => k + 1);
             }}
-            disabled={!plan.rooms.length && !image}
+            disabled={empty}
           >
             {p.clearPlan}
           </ToolButton>
         </div>
       </div>
+
+      {(showPresets || empty) && (
+        <Presets onPick={openPreset} onClose={empty ? undefined : () => setShowPresets(false)} />
+      )}
 
       {show3d ? (
         <div className="mt-4">
@@ -785,6 +807,105 @@ function FurniturePanel({
         </ul>
       </Panel>
     </>
+  );
+}
+
+/** Ready-made flats to open with one tap, each with a small drawing of its plan. */
+function Presets({ onPick, onClose }: { onPick: (id: PresetId) => void; onClose?: () => void }) {
+  const p = usePlannerT();
+  const plans = useMemo(() => PRESET_IDS.map((id) => [id, buildPreset(id)] as const), []);
+  return (
+    <section className="mt-4 rounded-2xl border border-line p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="font-semibold">{p.presets}</h2>
+          <p className="mt-1 text-sm leading-relaxed text-muted">{p.presetsHint}</p>
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="shrink-0 text-sm text-muted underline-offset-4 hover:text-fg hover:underline"
+          >
+            {p.presetsClose}
+          </button>
+        )}
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {plans.map(([id, plan]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onPick(id)}
+            className="group rounded-xl border border-line p-3 text-left transition hover:border-fg focus-visible:border-fg"
+          >
+            <FlatPreview plan={plan} />
+            <span className="mt-2 block text-sm font-medium group-hover:underline">{p.presetNames[id]}</span>
+            <span className="block text-xs text-muted">{p.presetMeta(presetLivingRooms(id), presetArea(id))}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** A whole flat in miniature: rooms with their furniture. */
+function FlatPreview({ plan }: { plan: Plan }) {
+  const x0 = Math.min(...plan.rooms.map((r) => r.x));
+  const y0 = Math.min(...plan.rooms.map((r) => r.y));
+  const x1 = Math.max(...plan.rooms.map((r) => r.x + r.w));
+  const y1 = Math.max(...plan.rooms.map((r) => r.y + r.h));
+  const pad = 20;
+  return (
+    <svg
+      viewBox={`${x0 - pad} ${y0 - pad} ${x1 - x0 + pad * 2} ${y1 - y0 + pad * 2}`}
+      className="aspect-[4/3] w-full"
+      aria-hidden
+    >
+      {plan.rooms.map((room) => (
+        <g key={room.id}>
+          <rect
+            x={room.x}
+            y={room.y}
+            width={room.w}
+            height={room.h}
+            fill="var(--color-subtle)"
+            stroke="var(--color-fg)"
+            strokeWidth={8}
+          />
+          {room.openings.map((o) => {
+            // Straddles the wall line, so it cuts through the stroke
+            const r = openingRect(room, o, 9);
+            const shift = { n: [0, -9], s: [0, 9], w: [-9, 0], e: [9, 0] }[o.side];
+            return (
+              <rect
+                key={o.id}
+                x={r.x + shift[0] / 2}
+                y={r.y + shift[1] / 2}
+                width={r.w}
+                height={r.h}
+                fill={o.kind === "door" ? "var(--color-bg)" : "var(--color-accent)"}
+              />
+            );
+          })}
+          {room.items.map((i) => {
+            const fp = footprint(i);
+            return (
+              <rect
+                key={i.id}
+                x={fp.x}
+                y={fp.y}
+                width={fp.w}
+                height={fp.h}
+                fill="var(--color-bg)"
+                stroke="var(--color-muted)"
+                strokeWidth={3}
+              />
+            );
+          })}
+        </g>
+      ))}
+    </svg>
   );
 }
 
