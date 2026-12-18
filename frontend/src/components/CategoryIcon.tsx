@@ -104,6 +104,15 @@ const paths: Record<string, ReactNode> = {
       <path d="M8 14.5h5" />
     </>
   ),
+  // Планировщик мебели: a floor plan with a door swing
+  planner: (
+    <>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="1.5" />
+      <path d="M3.5 12h7.5V3.5" />
+      <path d="M14 20.5v-5.5h6.5" />
+      <path d="M11 12a4 4 0 0 1 4 4" />
+    </>
+  ),
 };
 
 // Any other section: a house

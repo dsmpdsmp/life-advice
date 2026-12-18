@@ -89,6 +89,7 @@ model User {
   progress        StepProgress[]
   /// Stages of the flat renovation plan marked done ("reno-plan", ...), see frontend/src/renovation.ts
   renovationDone  String[]           @default([])
+  floorPlan       FloorPlan?
 }
 
 /// A signed-in browser. The cookie holds a random token; only its SHA-256 is stored.
@@ -214,5 +215,18 @@ model MaterialPrice {
 model PriceRegion {
   code      String   @id
   perUsd    Float
+  updatedAt DateTime @default(now()) @updatedAt
+}
+
+/// A user's flat for the furniture planner: rooms, doors, windows and furniture (see
+/// frontend/src/planner/types.ts), plus the uploaded drawing of the flat it was traced from.
+model FloorPlan {
+  userId    Int      @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Checked and rebuilt by api/src/plan.ts before it is stored
+  data      Json
+  /// "image/jpeg", "image/png" or "image/webp", checked against the file's first bytes
+  imageMime String?
+  image     Bytes?
   updatedAt DateTime @default(now()) @updatedAt
 }

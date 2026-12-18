@@ -7,6 +7,7 @@ import { useI18n } from "../i18n";
 import { useAuth } from "../auth";
 import { useFeaturesT } from "../i18n-features";
 import { useMaterialsT } from "../i18n-materials";
+import { usePlannerT } from "../i18n-planner";
 import { useRenovationT } from "../i18n-renovation";
 import {
   PHASES,
@@ -187,9 +188,11 @@ function Choice({
 function CalcLink() {
   const f = useFeaturesT();
   const m = useMaterialsT();
+  const pl = usePlannerT();
   const links = [
     { to: "/calculator", title: f.calc.linkTitle, note: f.calc.linkNote },
     { to: "/materials", title: m.homeTitle, note: m.homeNote },
+    { to: "/planner", title: pl.homeTitle, note: pl.homeNote },
   ];
   return (
     <div className="mt-3 grid gap-3 sm:grid-cols-2">

@@ -4,7 +4,7 @@ import { prisma } from "../db.js";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "../content/structure.js";
 import { toLocale } from "./guides.js";
 import { requireAdmin, publicUser } from "../auth/session.js";
-import { cleanLine, isPlainObject, positiveInt, queryInt, SLUG_RE } from "../validate.js";
+import { cleanLine, imageType, isPlainObject, positiveInt, queryInt, SLUG_RE } from "../validate.js";
 
 /*
  * Admin panel API. Every route checks the session for role "admin" (401/403 otherwise)
@@ -91,22 +91,10 @@ const isFail = (x: object): x is Fail => "error" in x;
 const pickText = <T extends { locale: string }>(rows: T[], lang: Locale) =>
   rows.find((r) => r.locale === lang) ?? rows.find((r) => r.locale === DEFAULT_LOCALE);
 
-/** After a guide loses steps, ticks pointing past the end are dropped. */
-/** The picture types a step can have, told apart by the file's first bytes (not by what the browser says). */
-function imageType(buf: Buffer): string | null {
-  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg";
-  if (buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
-    return "image/png";
-  }
-  if (buf.length > 12 && buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP") {
-    return "image/webp";
-  }
-  return null;
-}
-
 /** Largest picture accepted. The editor shrinks photos to 1600 px before sending, which is far below. */
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
+/** After a guide loses steps, ticks pointing past the end are dropped. */
 async function trimProgress(guideId: number, stepCount: number) {
   // Pictures of steps that no longer exist go too
   await prisma.guideImage.deleteMany({ where: { guideId, step: { gte: stepCount } } });

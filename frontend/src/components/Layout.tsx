@@ -78,7 +78,8 @@ export function Layout() {
   const { pathname } = useLocation();
   const scrolled = useScrolled();
   useBackgroundWork();
-  const width = pathname.startsWith("/admin") ? "max-w-5xl" : "max-w-2xl";
+  // The admin panel and the planner need the room; reading pages keep a comfortable line length
+  const width = pathname.startsWith("/admin") || pathname.startsWith("/planner") ? "max-w-5xl" : "max-w-2xl";
   // The home and search pages have the search field right on the page
   const showSearch = pathname !== "/" && !pathname.startsWith("/search");
 
