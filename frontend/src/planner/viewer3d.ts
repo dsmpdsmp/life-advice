@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { buildFlat, WALL_T } from "./models3d";
 import type { Plan, Rect, Room } from "./types";
 
@@ -66,6 +67,12 @@ export function createViewer(
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(options.dark ? 0x1d1f23 : 0xeceef0);
+  // A soft studio room for reflections: chrome, glass and glaze need something to mirror
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+  scene.environment = envMap;
+  scene.environmentIntensity = 0.35;
   const flat = buildFlat(plan, options.label);
   scene.add(flat.root);
 
@@ -74,7 +81,7 @@ export function createViewer(
   const cz = bounds.y + bounds.h / 2;
   const size = Math.max(bounds.w, bounds.h, 300);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xc9bcae, 2.4), new THREE.AmbientLight(0xffffff, 0.7));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xc9bcae, 1.4), new THREE.AmbientLight(0xffffff, 0.25));
   const sun = new THREE.DirectionalLight(0xfff4e6, 1.8);
   sun.position.set(cx - size * 0.35, size * 1.4, cz + size * 0.55);
   sun.target.position.set(cx, 0, cz);
@@ -336,6 +343,7 @@ export function createViewer(
       window.removeEventListener("blur", onBlur);
       controls.dispose();
       flat.dispose();
+      envMap.dispose();
       renderer.dispose();
       canvas.remove();
     },
