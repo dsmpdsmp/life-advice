@@ -377,7 +377,7 @@ const shelving: Model = (g, W, D, c) => {
   box(g, 0, 2.5, 0, H, 0, D, m.wood);
   box(g, W - 2.5, W, 0, H, 0, D, m.wood);
   box(g, 0, W, 0, H, 0, 1.5, m.wood);
-  for (let y = 0; y <= H - 2; y += 39.5) box(g, 2.5, W - 2.5, y, y + 2.5, 1.5, D, m.wood);
+  for (let y = 0; y < H - 3; y += 39.5) box(g, 2.5, W - 2.5, y, y + 2.5, 1.5, D, m.wood);
   box(g, 2.5, W - 2.5, H - 2.5, H, 1.5, D, m.wood);
   // Books, standing and lying, different on every shelf
   for (let y = 2.5; y < H - 30; y += 39.5) {
@@ -648,6 +648,10 @@ const neighbours = (rooms: Room[], r: Room, s: Side) =>
       (along(s) ? o.x < r.x + r.w && r.x < o.x + o.w : o.y < r.y + r.h && r.y < o.y + o.h),
   );
 
+/** How far the next room's wall line is beyond this side (negative when the rooms overlap) */
+const gapTo = (r: Room, n: Room, s: Side) =>
+  (lineOf(n, OPPOSITE[s]) - lineOf(r, s)) * (s === "n" || s === "w" ? -1 : 1);
+
 export type Flat = {
   root: THREE.Group;
   parts: WallPart[];
@@ -695,10 +699,23 @@ export function buildFlat(plan: Plan, label: (r: Room) => string): Flat {
     ceilings.push(ceiling);
 
     const wm = wallMat(r.type);
+    // Walls stand outside the room, so the room keeps the size it has on the plan and furniture
+    // set against a wall doesn't go into it. Between rooms each takes half of the gap; rooms drawn
+    // edge to edge get a thin wall, half in each.
+    const depth = {} as Record<Side, { out: number; in: number }>;
     for (const s of ["n", "e", "s", "w"] as Side[]) {
-      // Walls stand inside the room; the east and west ones fit between the north and south ones
-      const start = along(s) ? r.x : r.y + WALL_T;
-      const end = along(s) ? r.x + r.w : r.y + r.h - WALL_T;
+      const gaps = neighbours(plan.rooms, r, s).map((n) => Math.max(0, gapTo(r, n, s)));
+      const out = Math.min(WALL_T, gaps.length ? Math.min(...gaps) / 2 : WALL_T);
+      depth[s] = { out, in: out >= 2 ? 0 : 2 - out };
+    }
+    for (const s of ["n", "e", "s", "w"] as Side[]) {
+      const { out, in: inn } = depth[s];
+      // The north and south walls run over the corners; the east and west ones fit between them
+      const start = along(s) ? r.x - depth.w.out : r.y + depth.n.in;
+      const end = along(s) ? r.x + r.w + depth.e.out : r.y + r.h - depth.s.in;
+      const wall = (a: number, b: number) => byWall(r, s, a, b, -out, inn);
+      const mid = (inn - out) / 2;
+      const across = (a: number, b: number, t: number) => byWall(r, s, a, b, mid - t, mid + t);
       type Gap = { a: number; b: number; kind: "door" | "window"; own?: Opening };
       const gaps: Gap[] = r.openings
         .filter((o) => o.side === s)
@@ -720,37 +737,35 @@ export function buildFlat(plan: Plan, label: (r: Room) => string): Flat {
         const a = Math.max(g.a, at, start);
         const b = Math.min(g.b, end);
         if (b - a < 1) continue;
-        if (a - at > 0.5) part(r, s, byWall(r, s, at, a, 0, WALL_T), 0, WALL_H, wm, true);
+        if (a - at > 0.5) part(r, s, wall(at, a), 0, WALL_H, wm, true);
         if (g.kind === "door") {
-          part(r, s, byWall(r, s, a, b, 0, WALL_T), DOOR_H, WALL_H, wm, false);
+          part(r, s, wall(a, b), DOOR_H, WALL_H, wm, false);
           if (g.own) {
             // The leaf stands open into the room, on its hinge at the opening's start
-            const leaf = byWall(r, s, a + 1, a + 5, WALL_T, WALL_T + Math.max(20, b - a - 6));
+            const leaf = byWall(r, s, a + 1, a + 5, inn, inn + Math.max(20, b - a - 6));
             part(r, s, leaf, 0, DOOR_H - 2, m.door, true);
-            // A threshold over the gap to the next room's wall
-            for (const n of neighbours(plan.rooms, r, s)) {
-              const d = (lineOf(n, OPPOSITE[s]) - lineOf(r, s)) * (s === "n" || s === "w" ? -1 : 1);
-              if (d > 0.5) boxAt(root, byWall(r, s, a, b, -d, 0), 0, 0.6, m.threshold);
-            }
+            // A threshold under the doorway, over to the next room
+            const reach = Math.max(out, ...neighbours(plan.rooms, r, s).map((n) => gapTo(r, n, s)));
+            if (reach > 0.5) boxAt(root, byWall(r, s, a, b, -reach, 0), 0, 0.6, m.threshold);
           }
         } else {
-          part(r, s, byWall(r, s, a, b, 0, WALL_T), 0, SILL, wm, true);
-          part(r, s, byWall(r, s, a, b, 0, WALL_T), WIN_TOP, WALL_H, wm, false);
-          part(r, s, byWall(r, s, a, b, WALL_T / 2 - 0.5, WALL_T / 2 + 0.5), SILL, WIN_TOP, m.glass, false);
+          part(r, s, wall(a, b), 0, SILL, wm, true);
+          part(r, s, wall(a, b), WIN_TOP, WALL_H, wm, false);
+          part(r, s, across(a, b, 0.5), SILL, WIN_TOP, m.glass, false);
           // Frame, a mullion on wide windows, and the sill board
-          part(r, s, byWall(r, s, a, b, WALL_T / 2 - 3, WALL_T / 2 + 3), SILL, SILL + 5, m.frame, false);
-          part(r, s, byWall(r, s, a, b, WALL_T / 2 - 3, WALL_T / 2 + 3), WIN_TOP - 5, WIN_TOP, m.frame, false);
-          part(r, s, byWall(r, s, a, a + 5, WALL_T / 2 - 3, WALL_T / 2 + 3), SILL, WIN_TOP, m.frame, false);
-          part(r, s, byWall(r, s, b - 5, b, WALL_T / 2 - 3, WALL_T / 2 + 3), SILL, WIN_TOP, m.frame, false);
+          part(r, s, across(a, b, 3), SILL, SILL + 5, m.frame, false);
+          part(r, s, across(a, b, 3), WIN_TOP - 5, WIN_TOP, m.frame, false);
+          part(r, s, across(a, a + 5, 3), SILL, WIN_TOP, m.frame, false);
+          part(r, s, across(b - 5, b, 3), SILL, WIN_TOP, m.frame, false);
           if (b - a > 100) {
             const c = (a + b) / 2;
-            part(r, s, byWall(r, s, c - 2.5, c + 2.5, WALL_T / 2 - 3, WALL_T / 2 + 3), SILL, WIN_TOP, m.frame, false);
+            part(r, s, across(c - 2.5, c + 2.5, 3), SILL, WIN_TOP, m.frame, false);
           }
-          part(r, s, byWall(r, s, a - 4, b + 4, 0, WALL_T + 6), SILL - 3, SILL, m.frame, false);
+          part(r, s, byWall(r, s, a - 4, b + 4, -out, inn + 6), SILL - 3, SILL, m.frame, false);
         }
         at = Math.max(at, b);
       }
-      if (end - at > 0.5) part(r, s, byWall(r, s, at, end, 0, WALL_T), 0, WALL_H, wm, true);
+      if (end - at > 0.5) part(r, s, wall(at, end), 0, WALL_H, wm, true);
     }
 
     for (const i of r.items) {
