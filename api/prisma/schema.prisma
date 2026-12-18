@@ -192,3 +192,27 @@ model SearchMiss {
   @@unique([query, locale])
   @@index([count])
 }
+
+/// What one material costs in one region ("UA", "KZ", "RU"), per unit (see frontend/src/prices.ts),
+/// in the region's currency. Starter prices come from api/src/content/prices.ts; admins edit them.
+model MaterialPrice {
+  /// "paint-acrylic", "tile-porcelain", ...
+  key       String
+  region    String
+  min       Float
+  max       Float
+  /// Where the price was taken from, e.g. "Эпицентр, Rozetka"
+  source    String
+  /// When the price was last checked
+  checkedAt DateTime @default(now())
+
+  @@id([key, region])
+}
+
+/// A region's exchange rate: how many units of its currency make one US dollar. Used to
+/// convert a price from another region when a material has none here yet.
+model PriceRegion {
+  code      String   @id
+  perUsd    Float
+  updatedAt DateTime @default(now()) @updatedAt
+}

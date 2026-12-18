@@ -7,6 +7,7 @@ import { guideRoutes } from "./routes/guides.js";
 import { authRoutes } from "./routes/auth.js";
 import { accountRoutes } from "./routes/account.js";
 import { adminRoutes } from "./routes/admin.js";
+import { priceRoutes } from "./routes/prices.js";
 import { deliveryStatus } from "./notify/deliver.js";
 
 // Requests arrive through proxies, so the client IP (used for rate limits) is taken from
@@ -83,6 +84,7 @@ await app.register(guideRoutes);
 await app.register(authRoutes);
 await app.register(accountRoutes);
 await app.register(adminRoutes);
+await app.register(priceRoutes);
 
 if (!deliveryStatus.email) app.log.warn("SMTP_HOST is not set: email codes are written to this log");
 if (!deliveryStatus.sms) app.log.warn("SMS provider is not set: SMS codes are written to this log");

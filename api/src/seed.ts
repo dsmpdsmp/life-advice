@@ -1,5 +1,6 @@
 import { prisma } from "./db.js";
 import { LOCALES, content, structure } from "./content/index.js";
+import { CHECKED_AT, DEFAULT_RATES, PRICE_DEFAULTS, REGIONS } from "./content/prices.js";
 
 // Adds the starter content. Runs on every start, and adds each item (a category, a guide,
 // or one language of either) only once: it leaves a SeedMark behind. So it never
@@ -55,6 +56,26 @@ async function main() {
           created++;
         });
       }
+    }
+  }
+
+  // Material prices and exchange rates: added once, then edited (or cleared) by admins
+  for (const code of REGIONS) {
+    await once(`region:${code}`, () =>
+      prisma.priceRegion.upsert({ where: { code }, update: {}, create: { code, perUsd: DEFAULT_RATES[code] } }),
+    );
+  }
+  for (const item of PRICE_DEFAULTS) {
+    for (const region of REGIONS) {
+      const price = item[region];
+      if (!price) continue;
+      await once(`price:${item.key}:${region}`, () =>
+        prisma.materialPrice.upsert({
+          where: { key_region: { key: item.key, region } },
+          update: {},
+          create: { key: item.key, region, ...price, checkedAt: CHECKED_AT },
+        }),
+      );
     }
   }
 

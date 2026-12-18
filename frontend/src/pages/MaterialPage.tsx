@@ -8,9 +8,22 @@ import { GuideList } from "../components/GuideList";
 import { ChevronRightIcon } from "../components/icons";
 import { Skeleton, SkeletonRows } from "../components/ui";
 import { NotFoundPage } from "./NotFoundPage";
+import { PriceLine, RegionSwitcher } from "../components/Prices";
+import { usePricesT } from "../i18n-prices";
+import { PRICE_ITEMS, priceFor, usePrices, useRegion } from "../prices";
 
 /** Materials the calculator counts: their page links to it. */
-const IN_CALCULATOR: MaterialSlug[] = ["paint", "primer", "plaster", "putty", "wallpaper", "screed", "flooring", "tile", "tile-adhesive"];
+const IN_CALCULATOR: MaterialSlug[] = [
+  "paint",
+  "primer",
+  "plaster",
+  "putty",
+  "wallpaper",
+  "screed",
+  "flooring",
+  "tile",
+  "tile-adhesive",
+];
 
 /** One material: its kinds with what each is for, how to choose, and the guides where it's used. */
 export function MaterialPage() {
@@ -20,6 +33,9 @@ export function MaterialPage() {
   const texts = useMaterials();
   // Guide titles for the links below; the same list is kept for offline reading
   const guides = useLoad(() => api.guides(lang, { limit: 200 }), [lang]);
+  const prices = usePrices();
+  const region = useRegion();
+  const pt = usePricesT();
 
   if (!isMaterial(slug)) return <NotFoundPage />;
   if (!texts)
@@ -38,6 +54,13 @@ export function MaterialPage() {
   const related = wanted.flatMap((s) => guides.data?.items.find((g) => g.slug === s) ?? []);
   const index = MATERIALS.findIndex((x) => x.slug === slug);
   const next = MATERIALS[(index + 1) % MATERIALS.length].slug;
+  const priced = PRICE_ITEMS.filter((p) => p.material === slug);
+  const priceOf = (kind: number) => {
+    const item = priced.find((p) => p.kind === kind);
+    const price = item ? priceFor(prices, item.key, region) : null;
+    return item && price ? { price, unit: item.unit } : null;
+  };
+  const anyPrice = t.kinds.some((_, i) => priceOf(i));
 
   return (
     <article>
@@ -48,24 +71,32 @@ export function MaterialPage() {
       <p className="mt-4 text-lg leading-relaxed text-muted">{t.intro}</p>
 
       <section className="mt-10">
-        <h2 className="mb-3 text-sm text-muted">{m.kinds}</h2>
-        <div className="space-y-3">
-          {t.kinds.map((k, i) => (
-            <div
-              key={k.name}
-              className="animate-rise rounded-2xl border border-line p-5"
-              style={{ animationDelay: `${Math.min(i, 8) * 50}ms` }}
-            >
-              <h3 className="font-medium">{k.name}</h3>
-              <p className="mt-1.5 leading-relaxed">{k.use}</p>
-              {k.note && (
-                <p className="mt-2 text-sm leading-relaxed text-muted">
-                  <span className="text-warn">{m.note}</span> {k.note}
-                </p>
-              )}
-            </div>
-          ))}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h2 className="text-sm text-muted">{m.kinds}</h2>
+          {priced.length > 0 && <RegionSwitcher />}
         </div>
+        <div className="space-y-3">
+          {t.kinds.map((k, i) => {
+            const price = priceOf(i);
+            return (
+              <div
+                key={k.name}
+                className="animate-rise rounded-2xl border border-line p-5"
+                style={{ animationDelay: `${Math.min(i, 8) * 50}ms` }}
+              >
+                <h3 className="font-medium">{k.name}</h3>
+                <p className="mt-1.5 leading-relaxed">{k.use}</p>
+                {k.note && (
+                  <p className="mt-2 text-sm leading-relaxed text-muted">
+                    <span className="text-warn">{m.note}</span> {k.note}
+                  </p>
+                )}
+                {price && <PriceLine price={price.price} unit={price.unit} />}
+              </div>
+            );
+          })}
+        </div>
+        {anyPrice && <p className="mt-3 text-xs leading-relaxed text-muted">{pt.priceNote}</p>}
       </section>
 
       <section className="mt-10">

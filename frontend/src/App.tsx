@@ -28,6 +28,7 @@ import { GuidesAdminPage } from "./pages/admin/GuidesAdminPage";
 import { GuideEditPage } from "./pages/admin/GuideEditPage";
 import { CategoriesAdminPage } from "./pages/admin/CategoriesAdminPage";
 import { UsersAdminPage } from "./pages/admin/UsersAdminPage";
+import { PricesAdminPage } from "./pages/admin/PricesAdminPage";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -69,6 +70,7 @@ export default function App() {
               <Route path="guides/:id" element={<GuideEditPage />} />
               <Route path="categories" element={<CategoriesAdminPage />} />
               <Route path="users" element={<UsersAdminPage />} />
+              <Route path="prices" element={<PricesAdminPage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Route>

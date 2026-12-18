@@ -1,6 +1,7 @@
 import { Navigate, NavLink, Outlet, useLocation } from "react-router";
 import { useAuth } from "../../auth";
 import { useAdminT } from "../../i18n-admin";
+import { usePricesT } from "../../i18n-prices";
 import { NotFoundPage } from "../NotFoundPage";
 
 const tab = ({ isActive }: { isActive: boolean }) =>
@@ -12,6 +13,7 @@ const tab = ({ isActive }: { isActive: boolean }) =>
 export function AdminLayout() {
   const { user } = useAuth();
   const { d } = useAdminT();
+  const p = usePricesT();
   const { pathname } = useLocation();
 
   if (user === undefined) return null;
@@ -34,6 +36,9 @@ export function AdminLayout() {
         </NavLink>
         <NavLink to="/admin/users" className={tab}>
           {d.tabUsers}
+        </NavLink>
+        <NavLink to="/admin/prices" className={tab}>
+          {p.tab}
         </NavLink>
       </nav>
       <div className="mt-8">

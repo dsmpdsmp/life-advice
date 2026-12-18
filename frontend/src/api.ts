@@ -1,4 +1,5 @@
 import type { Lang } from "./i18n";
+import type { PriceData } from "./prices";
 import { SERVER } from "./native";
 import { cacheGet, cachePut, cacheScan, noteNetwork } from "./offline";
 
@@ -149,6 +150,8 @@ export const api = {
   guidesByIds: (lang: Lang, ids: number[]) =>
     ids.length ? get<List>("/guides", { lang, ids: ids.join(","), limit: ids.length }) : Promise.resolve({ items: [], total: 0 }),
   guide: (lang: Lang, id: number) => get<Guide>(`/guides/${id}`, { lang }),
+  /** Material prices by region (prices.ts) */
+  prices: () => get<PriceData>("/prices", {}),
   /** Counts a view for popularity; failures don't matter to the reader. */
   view: (id: number) => send("POST", `/guides/${id}/view`).catch(() => undefined),
 };

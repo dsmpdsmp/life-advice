@@ -302,6 +302,11 @@ export const en: MaterialTexts = {
         name: "Underlay",
         use: "Laminate: fibreboard or XPS, 2–5 mm. Rigid vinyl: thin 1–1.5 mm or pre-attached. Underfloor heating: a special low-resistance underlay.",
       },
+      {
+        name: "Skirting",
+        use: "Covers the gap at the wall. PVC is cheap, waterproof and has a cable channel inside. MDF and wood match doors and floors.",
+        note: "Fix skirting to the wall, not the floor: a floating floor needs room to move.",
+      },
     ],
     tips: [
       "Leave the packs in the room for 48 hours before laying.",
