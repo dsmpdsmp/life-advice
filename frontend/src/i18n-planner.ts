@@ -10,6 +10,20 @@ type PlannerDict = {
   homeNote: string;
   stepPlan: string;
   stepFurniture: string;
+  step3d: string;
+  view3dIntro: string;
+  orbit: string;
+  walk: string;
+  orbitHelp: string;
+  walkHelp: string;
+  goTo: string;
+  fullscreen: string;
+  exitFullscreen: string;
+  empty3d: string;
+  noWebgl: string;
+  loading3d: string;
+  note3d: string;
+  stick: string;
   rooms: Record<RoomType, string>;
   furniture: Record<FurnitureType, string>;
   sides: Record<Side, string>;
@@ -76,11 +90,27 @@ type PlannerDict = {
 const ru: PlannerDict = {
   title: "Планировщик мебели",
   intro:
-    "Загрузите планировку квартиры, обведите комнаты, отметьте двери и окна — сайт предложит, как расставить мебель. Мебель можно двигать и поворачивать.",
+    "Загрузите планировку квартиры, обведите комнаты, отметьте двери и окна — сайт предложит, как расставить мебель. Мебель можно двигать и поворачивать, а потом посмотреть квартиру в 3D.",
   homeTitle: "Планировщик мебели",
   homeNote: "Загрузите план квартиры — подскажем, куда поставить мебель",
   stepPlan: "1. План",
   stepFurniture: "2. Мебель",
+  step3d: "3. 3D",
+  view3dIntro: "Квартира в 3D с мебелью, которую вы расставили. Посмотрите сверху или пройдитесь по комнатам.",
+  orbit: "Обзор",
+  walk: "Прогулка",
+  orbitHelp:
+    "Тяните, чтобы повернуть; колёсико или два пальца — приблизить; правая кнопка мыши или два пальца — сдвинуть.",
+  walkHelp:
+    "W и S или ↑ и ↓ — вперёд и назад, A и D — шаг в сторону, ← и → — поворот, Shift — быстрее. Тяните мышью или пальцем, чтобы осмотреться; на телефоне идите джойстиком внизу слева.",
+  goTo: "Перейти:",
+  fullscreen: "На весь экран",
+  exitFullscreen: "Свернуть",
+  empty3d: "Сначала обведите комнаты на вкладке «1. План» и расставьте мебель — здесь появится квартира в 3D.",
+  noWebgl: "Этот браузер не может показать 3D: WebGL выключен или не поддерживается. Попробуйте другой браузер.",
+  loading3d: "Загружаем 3D…",
+  note3d: "Модель примерная: потолки 2,7 м, подоконник 85 см, мебель — типовых размеров.",
+  stick: "Джойстик: идти",
   rooms: {
     living: "Гостиная",
     bedroom: "Спальня",
@@ -221,11 +251,26 @@ const ru: PlannerDict = {
 const en: PlannerDict = {
   title: "Furniture planner",
   intro:
-    "Upload your floor plan, trace the rooms, mark doors and windows, and the site suggests where furniture can go. You can move and turn every piece.",
+    "Upload your floor plan, trace the rooms, mark doors and windows, and the site suggests where furniture can go. You can move and turn every piece, then see the flat in 3D.",
   homeTitle: "Furniture planner",
   homeNote: "Upload your floor plan and see where furniture fits",
   stepPlan: "1. Plan",
   stepFurniture: "2. Furniture",
+  step3d: "3. 3D",
+  view3dIntro: "Your flat in 3D with the furniture you placed. Look at it from above or walk through the rooms.",
+  orbit: "Overview",
+  walk: "Walk",
+  orbitHelp: "Drag to turn; scroll or pinch to zoom; right mouse button or two fingers to pan.",
+  walkHelp:
+    "W and S or ↑ and ↓ to go forward and back, A and D to step aside, ← and → to turn, Shift to go faster. Drag with the mouse or a finger to look around; on a phone walk with the stick at the bottom left.",
+  goTo: "Go to:",
+  fullscreen: "Full screen",
+  exitFullscreen: "Exit full screen",
+  empty3d: "First trace the rooms on the “1. Plan” tab and place furniture — your flat will appear here in 3D.",
+  noWebgl: "This browser can’t show 3D: WebGL is off or not supported. Try another browser.",
+  loading3d: "Loading 3D…",
+  note3d: "An approximate model: 2.7 m ceilings, 85 cm window sills, furniture of typical sizes.",
+  stick: "Joystick: walk",
   rooms: {
     living: "Living room",
     bedroom: "Bedroom",
@@ -367,11 +412,28 @@ const en: PlannerDict = {
 const kk: PlannerDict = {
   title: "Жиһаз жоспарлағыш",
   intro:
-    "Пәтер жоспарын жүктеңіз, бөлмелерді сызып, есіктер мен терезелерді белгілеңіз — сайт жиһазды қалай қоюға болатынын ұсынады. Жиһазды жылжытып, бұруға болады.",
+    "Пәтер жоспарын жүктеңіз, бөлмелерді сызып, есіктер мен терезелерді белгілеңіз — сайт жиһазды қалай қоюға болатынын ұсынады. Жиһазды жылжытып, бұруға, содан кейін пәтерді 3D түрінде көруге болады.",
   homeTitle: "Жиһаз жоспарлағыш",
   homeNote: "Пәтер жоспарын жүктеңіз — жиһазды қайда қою керегін айтамыз",
   stepPlan: "1. Жоспар",
   stepFurniture: "2. Жиһаз",
+  step3d: "3. 3D",
+  view3dIntro: "Сіз қойған жиһазбен пәтер 3D түрінде. Жоғарыдан қараңыз немесе бөлмелерді аралаңыз.",
+  orbit: "Шолу",
+  walk: "Серуен",
+  orbitHelp:
+    "Бұру үшін тартыңыз; дөңгелекше немесе екі саусақ — жақындату; тінтуірдің оң батырмасы немесе екі саусақ — жылжыту.",
+  walkHelp:
+    "W және S немесе ↑ және ↓ — алға және артқа, A және D — бүйірге қадам, ← және → — бұрылу, Shift — жылдамырақ. Айналаға қарау үшін тінтуірмен немесе саусақпен тартыңыз; телефонда төменгі сол жақтағы джойстикпен жүріңіз.",
+  goTo: "Өту:",
+  fullscreen: "Толық экран",
+  exitFullscreen: "Кішірейту",
+  empty3d: "Алдымен «1. Жоспар» қойындысында бөлмелерді сызып, жиһазды қойыңыз — пәтер осында 3D түрінде пайда болады.",
+  noWebgl:
+    "Бұл браузер 3D көрсете алмайды: WebGL өшірулі немесе қолдау көрсетілмейді. Басқа браузерді қолданып көріңіз.",
+  loading3d: "3D жүктелуде…",
+  note3d: "Модель шамамен: төбе биіктігі 2,7 м, терезе алды 85 см, жиһаз — әдеттегі өлшемдерде.",
+  stick: "Джойстик: жүру",
   rooms: {
     living: "Қонақ бөлме",
     bedroom: "Жатын бөлме",
@@ -513,11 +575,27 @@ const kk: PlannerDict = {
 const uk: PlannerDict = {
   title: "Планувальник меблів",
   intro:
-    "Завантажте планування квартири, обведіть кімнати, позначте двері й вікна — сайт запропонує, як розставити меблі. Меблі можна пересувати й повертати.",
+    "Завантажте планування квартири, обведіть кімнати, позначте двері й вікна — сайт запропонує, як розставити меблі. Меблі можна пересувати й повертати, а потім подивитися квартиру в 3D.",
   homeTitle: "Планувальник меблів",
   homeNote: "Завантажте план квартири — підкажемо, куди поставити меблі",
   stepPlan: "1. План",
   stepFurniture: "2. Меблі",
+  step3d: "3. 3D",
+  view3dIntro: "Квартира в 3D з меблями, які ви розставили. Подивіться згори або пройдіться кімнатами.",
+  orbit: "Огляд",
+  walk: "Прогулянка",
+  orbitHelp:
+    "Тягніть, щоб повернути; коліщатко або два пальці — наблизити; права кнопка миші або два пальці — зсунути.",
+  walkHelp:
+    "W і S або ↑ і ↓ — вперед і назад, A і D — крок убік, ← і → — поворот, Shift — швидше. Тягніть мишею або пальцем, щоб роззирнутися; на телефоні йдіть джойстиком унизу ліворуч.",
+  goTo: "Перейти:",
+  fullscreen: "На весь екран",
+  exitFullscreen: "Згорнути",
+  empty3d: "Спершу обведіть кімнати на вкладці «1. План» і розставте меблі — тут з’явиться квартира в 3D.",
+  noWebgl: "Цей браузер не може показати 3D: WebGL вимкнено або не підтримується. Спробуйте інший браузер.",
+  loading3d: "Завантажуємо 3D…",
+  note3d: "Модель приблизна: стелі 2,7 м, підвіконня 85 см, меблі — типових розмірів.",
+  stick: "Джойстик: іти",
   rooms: {
     living: "Вітальня",
     bedroom: "Спальня",

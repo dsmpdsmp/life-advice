@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { usePlannerT } from "../i18n-planner";
 import { PlanCanvas, type Mode, type Pt, type Selection } from "../planner/PlanCanvas";
@@ -30,6 +30,9 @@ import {
   type Side,
 } from "../planner/types";
 
+// three.js is big: the 3D tab loads it only when opened
+const View3D = lazy(() => import("../planner/View3D"));
+
 /**
  * The furniture planner: trace the flat over a picture of its plan, then let the site suggest
  * where furniture goes in each room and adjust it by hand.
@@ -38,6 +41,7 @@ export function PlannerPage() {
   const p = usePlannerT();
   const { plan, setPlan, image, setImage, saved } = usePlanStore();
   const [mode, setMode] = useState<Mode>("plan");
+  const [show3d, setShow3d] = useState(false);
   const [selection, setSelection] = useState<Selection>(null);
   const [history, setHistory] = useState<Plan[]>([]);
   const [fitKey, setFitKey] = useState(0);
@@ -171,28 +175,41 @@ export function PlannerPage() {
               ["plan", p.stepPlan],
               ["furniture", p.stepFurniture],
             ] as [Mode, string][]
-          ).map(([m, label]) => (
-            <button
-              key={m}
-              type="button"
-              role="tab"
-              aria-selected={mode === m || (m === "plan" && mode === "scale")}
-              onClick={() => {
-                setMode(m);
-                setScalePts([]);
-                if (selection && selection.kind !== "room") setSelection({ kind: "room", room: selection.room });
-              }}
-              className={`rounded-full px-4 py-1.5 ${
-                mode === m || (m === "plan" && mode === "scale")
-                  ? "bg-bg text-fg shadow-sm"
-                  : "text-muted hover:text-fg"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+          ).map(([m, label]) => {
+            const on = !show3d && (mode === m || (m === "plan" && mode === "scale"));
+            return (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => {
+                  setShow3d(false);
+                  setMode(m);
+                  setScalePts([]);
+                  if (selection && selection.kind !== "room") setSelection({ kind: "room", room: selection.room });
+                }}
+                className={`rounded-full px-4 py-1.5 ${on ? "bg-bg text-fg shadow-sm" : "text-muted hover:text-fg"}`}
+              >
+                {label}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={show3d}
+            onClick={() => {
+              setShow3d(true);
+              setScalePts([]);
+              if (mode === "scale") setMode("plan");
+            }}
+            className={`rounded-full px-4 py-1.5 ${show3d ? "bg-bg text-fg shadow-sm" : "text-muted hover:text-fg"}`}
+          >
+            {p.step3d}
+          </button>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 text-sm ${show3d ? "invisible" : ""}`}>
           <ToolButton onClick={undo} disabled={!history.length}>
             {p.undo}
           </ToolButton>
@@ -211,111 +228,122 @@ export function PlannerPage() {
         </div>
       </div>
 
-      {mode !== "furniture" && (
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="sr-only"
-            onChange={(e) => {
-              void upload(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className="rounded-full bg-fg px-4 py-2 text-bg hover:opacity-90"
-          >
-            {image ? p.replaceImage : p.upload}
-          </button>
-          <ToolButton
-            onClick={() => {
-              setMode(mode === "scale" ? "plan" : "scale");
-              setScalePts([]);
-            }}
-            active={mode === "scale"}
-          >
-            {p.scale}
-          </ToolButton>
-          {image && (
-            <ToolButton
-              onClick={() => {
-                commit({ ...plan, image: null });
-                setImage(null);
-              }}
-            >
-              {p.removeImage}
-            </ToolButton>
-          )}
+      {show3d ? (
+        <div className="mt-4">
+          <p className="mb-3 text-sm leading-relaxed text-muted">{p.view3dIntro}</p>
+          <Suspense fallback={<p className="py-10 text-sm text-muted">{p.loading3d}</p>}>
+            <View3D plan={plan} roomLabel={roomLabel} texts={p} />
+          </Suspense>
         </div>
+      ) : (
+        <>
+          {mode !== "furniture" && (
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                onChange={(e) => {
+                  void upload(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="rounded-full bg-fg px-4 py-2 text-bg hover:opacity-90"
+              >
+                {image ? p.replaceImage : p.upload}
+              </button>
+              <ToolButton
+                onClick={() => {
+                  setMode(mode === "scale" ? "plan" : "scale");
+                  setScalePts([]);
+                }}
+                active={mode === "scale"}
+              >
+                {p.scale}
+              </ToolButton>
+              {image && (
+                <ToolButton
+                  onClick={() => {
+                    commit({ ...plan, image: null });
+                    setImage(null);
+                  }}
+                >
+                  {p.removeImage}
+                </ToolButton>
+              )}
+            </div>
+          )}
+          {imageError && <p className="mt-2 text-sm text-warn">{p.imageError}</p>}
+
+          <p className="mt-4 text-sm leading-relaxed text-muted">
+            {mode === "scale"
+              ? p.scaleHelp
+              : mode === "plan"
+                ? plan.rooms.length || image
+                  ? p.drawHelp
+                  : p.emptyHelp
+                : p.pickRoom}
+          </p>
+
+          <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="h-[58vh] min-h-80 lg:h-[70vh]">
+              <PlanCanvas
+                plan={plan}
+                image={image}
+                mode={mode}
+                selection={selection}
+                onSelect={setSelection}
+                onBegin={begin}
+                onChange={change}
+                scalePoints={scalePts}
+                onScalePoint={(pt) => setScalePts((cur) => (cur.length >= 2 ? [pt] : [...cur, pt]))}
+                issues={issues}
+                roomLabel={roomLabel}
+                itemLabel={(t) => p.furniture[t]}
+                fitKey={fitKey}
+                texts={p}
+              />
+            </div>
+
+            <aside className="min-w-0 space-y-6">
+              {mode === "scale" && (
+                <ScalePanel ready={scalePts.length === 2} onApply={applyScale} onCancel={() => setMode("plan")} />
+              )}
+              {mode === "plan" && room && (
+                <RoomPanel
+                  key={room.id}
+                  room={room}
+                  selected={selection?.kind === "opening" ? selection.id : null}
+                  onSelectOpening={(id) => setSelection({ kind: "opening", room: room.id, id })}
+                  onChange={(fn) => updateRoom(room.id, fn)}
+                  onDelete={() => {
+                    commit({ ...plan, rooms: plan.rooms.filter((r) => r.id !== room.id) });
+                    setSelection(null);
+                  }}
+                />
+              )}
+              {mode === "furniture" && room && (
+                <FurniturePanel
+                  room={room}
+                  item={selection?.kind === "item" ? (room.items.find((i) => i.id === selection.id) ?? null) : null}
+                  issues={issues}
+                  onChange={(fn) => updateRoom(room.id, fn)}
+                  onSelectItem={(id) =>
+                    setSelection(id ? { kind: "item", room: room.id, id } : { kind: "room", room: room.id })
+                  }
+                  onDelete={deleteSelection}
+                />
+              )}
+              {mode !== "scale" && !room && plan.rooms.length > 0 && <p className="text-sm text-muted">{p.pickRoom}</p>}
+              <p className="text-xs leading-relaxed text-muted">{saved === "account" ? p.saved : p.savedLocal}</p>
+            </aside>
+          </div>
+        </>
       )}
-      {imageError && <p className="mt-2 text-sm text-warn">{p.imageError}</p>}
-
-      <p className="mt-4 text-sm leading-relaxed text-muted">
-        {mode === "scale"
-          ? p.scaleHelp
-          : mode === "plan"
-            ? plan.rooms.length || image
-              ? p.drawHelp
-              : p.emptyHelp
-            : p.pickRoom}
-      </p>
-
-      <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="h-[58vh] min-h-80 lg:h-[70vh]">
-          <PlanCanvas
-            plan={plan}
-            image={image}
-            mode={mode}
-            selection={selection}
-            onSelect={setSelection}
-            onBegin={begin}
-            onChange={change}
-            scalePoints={scalePts}
-            onScalePoint={(pt) => setScalePts((cur) => (cur.length >= 2 ? [pt] : [...cur, pt]))}
-            issues={issues}
-            roomLabel={roomLabel}
-            itemLabel={(t) => p.furniture[t]}
-            fitKey={fitKey}
-            texts={p}
-          />
-        </div>
-
-        <aside className="min-w-0 space-y-6">
-          {mode === "scale" && (
-            <ScalePanel ready={scalePts.length === 2} onApply={applyScale} onCancel={() => setMode("plan")} />
-          )}
-          {mode === "plan" && room && (
-            <RoomPanel
-              key={room.id}
-              room={room}
-              selected={selection?.kind === "opening" ? selection.id : null}
-              onSelectOpening={(id) => setSelection({ kind: "opening", room: room.id, id })}
-              onChange={(fn) => updateRoom(room.id, fn)}
-              onDelete={() => {
-                commit({ ...plan, rooms: plan.rooms.filter((r) => r.id !== room.id) });
-                setSelection(null);
-              }}
-            />
-          )}
-          {mode === "furniture" && room && (
-            <FurniturePanel
-              room={room}
-              item={selection?.kind === "item" ? (room.items.find((i) => i.id === selection.id) ?? null) : null}
-              issues={issues}
-              onChange={(fn) => updateRoom(room.id, fn)}
-              onSelectItem={(id) =>
-                setSelection(id ? { kind: "item", room: room.id, id } : { kind: "room", room: room.id })
-              }
-              onDelete={deleteSelection}
-            />
-          )}
-          {mode !== "scale" && !room && plan.rooms.length > 0 && <p className="text-sm text-muted">{p.pickRoom}</p>}
-          <p className="text-xs leading-relaxed text-muted">{saved === "account" ? p.saved : p.savedLocal}</p>
-        </aside>
-      </div>
 
       <p className="mt-10 rounded-xl bg-subtle px-4 py-3.5 text-sm leading-relaxed text-muted">{p.disclaimer}</p>
     </div>
