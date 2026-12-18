@@ -5,6 +5,8 @@ import { INTL_LOCALES, useI18n } from "../i18n";
 import { useFeaturesT } from "../i18n-features";
 import { useRenovationT } from "../i18n-renovation";
 import { useShopping } from "../shopping";
+import { useMaterialsT } from "../i18n-materials";
+import type { MaterialSlug } from "../materials";
 import { CheckIcon } from "../components/icons";
 
 /*
@@ -142,31 +144,32 @@ export function CalculatorPage() {
 
       {ready && (
         <div className="mt-10 grid gap-3 sm:grid-cols-2">
-          <Card title={c.paintWalls} result={`${litres(walls)} ${c.l}`}>
+          <Card material="paint" title={c.paintWalls} result={`${litres(walls)} ${c.l}`}>
             <NumField small label={c.coverage} value={v.paintCoverage} onChange={set("paintCoverage")} />
             <NumField small label={c.coats} value={v.paintCoats} onChange={set("paintCoats")} integer />
           </Card>
-          <Card title={c.paintCeiling} result={`${litres(floor)} ${c.l}`}>
+          <Card material="paint" title={c.paintCeiling} result={`${litres(floor)} ${c.l}`}>
             <NumField small label={c.coverage} value={v.paintCoverage} onChange={set("paintCoverage")} />
             <NumField small label={c.coats} value={v.paintCoats} onChange={set("paintCoats")} integer />
           </Card>
-          <Card title={c.primer} result={`${primer} ${c.l}`}>
+          <Card material="primer" title={c.primer} result={`${primer} ${c.l}`}>
             <NumField small label={c.primerCoverage} value={v.primerCoverage} onChange={set("primerCoverage")} />
           </Card>
-          <Card title={c.wallpaper} result={c.rolls(rolls)} note={c.wallpaperNote}>
+          <Card material="wallpaper" title={c.wallpaper} result={c.rolls(rolls)} note={c.wallpaperNote}>
             <NumField small label={c.rollWidth} value={v.rollWidth} onChange={set("rollWidth")} />
             <NumField small label={c.rollLength} value={v.rollLength} onChange={set("rollLength")} />
           </Card>
-          <Card title={c.plaster} result={`${fmt(plasterKg, 0)} ${c.kg}`} sub={bags(plasterKg, 30)}>
+          <Card material="plaster" title={c.plaster} result={`${fmt(plasterKg, 0)} ${c.kg}`} sub={bags(plasterKg, 30)}>
             <NumField small label={c.layerMm} value={v.plasterMm} onChange={set("plasterMm")} />
           </Card>
-          <Card title={c.putty} result={`${fmt(puttyKg, 0)} ${c.kg}`} sub={bags(puttyKg, 20)}>
+          <Card material="putty" title={c.putty} result={`${fmt(puttyKg, 0)} ${c.kg}`} sub={bags(puttyKg, 20)}>
             <NumField small label={c.puttyLayers} value={v.puttyLayers} onChange={set("puttyLayers")} integer />
           </Card>
-          <Card title={c.screed} result={`${fmt(screedKg, 0)} ${c.kg}`} sub={bags(screedKg, 40)}>
+          <Card material="screed" title={c.screed} result={`${fmt(screedKg, 0)} ${c.kg}`} sub={bags(screedKg, 40)}>
             <NumField small label={c.thicknessCm} value={v.screedCm} onChange={set("screedCm")} />
           </Card>
           <Card
+            material="tile"
             title={c.tile}
             result={`${fmt(tileM2)} ${c.m2}`}
             sub={c.tileAdhesive(adhesiveKg, Math.ceil(adhesiveKg / 25))}
@@ -174,11 +177,11 @@ export function CalculatorPage() {
             <NumField small label={c.tileArea} value={v.tileArea} placeholder={fmt(floor)} onChange={set("tileArea")} />
             <NumField small label={c.reserve} value={v.tileReserve} onChange={set("tileReserve")} />
           </Card>
-          <Card title={c.laminate} result={c.packs(packs)} sub={`${fmt(laminateM2)} ${c.m2}`}>
+          <Card material="flooring" title={c.laminate} result={c.packs(packs)} sub={`${fmt(laminateM2)} ${c.m2}`}>
             <NumField small label={c.packArea} value={v.packArea} onChange={set("packArea")} />
             <NumField small label={c.reserve} value={v.laminateReserve} onChange={set("laminateReserve")} />
           </Card>
-          <Card title={c.skirting} result={c.pcs(planks)} sub={`${fmt(skirtingM)} ${c.m}`}>
+          <Card material="flooring" title={c.skirting} result={c.pcs(planks)} sub={`${fmt(skirtingM)} ${c.m}`}>
             <NumField small label={c.plankLength} value={v.plank} onChange={set("plank")} />
           </Card>
         </div>
@@ -235,12 +238,15 @@ function NumField({
 
 /** One material: what to tune, the amount, and a button that puts it on the shopping list. */
 function Card({
+  material,
   title,
   result,
   sub,
   note,
   children,
 }: {
+  /** The reference page that helps pick this material */
+  material: MaterialSlug;
   title: string;
   result: string;
   sub?: string;
@@ -248,6 +254,7 @@ function Card({
   children: ReactNode;
 }) {
   const f = useFeaturesT();
+  const m = useMaterialsT();
   const { add, has } = useShopping();
   const line = `${title}: ${result}${sub ? ` (${sub})` : ""}`;
   const added = has(line, { kind: "calc" });
@@ -258,7 +265,7 @@ function Card({
       {sub && <p className="text-sm text-muted">{sub}</p>}
       <div className="mt-4 grid grid-cols-2 gap-3">{children}</div>
       {note && <p className="mt-3 text-xs leading-relaxed text-muted">{note}</p>}
-      <div className="mt-auto pt-4">
+      <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-4">
         <button
           type="button"
           onClick={() => add([line], { kind: "calc" })}
@@ -268,6 +275,9 @@ function Card({
           {added && <CheckIcon className="size-4" />}
           {added ? f.shop.addedItem : f.calc.toShop}
         </button>
+        <Link to={`/materials/${material}`} className="text-sm text-muted underline-offset-4 hover:text-fg hover:underline">
+          {m.whichOne}
+        </Link>
       </div>
     </section>
   );

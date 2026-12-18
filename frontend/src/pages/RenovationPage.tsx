@@ -6,6 +6,7 @@ import { useLoad } from "../hooks";
 import { useI18n } from "../i18n";
 import { useAuth } from "../auth";
 import { useFeaturesT } from "../i18n-features";
+import { useMaterialsT } from "../i18n-materials";
 import { useRenovationT } from "../i18n-renovation";
 import {
   PHASES,
@@ -182,20 +183,30 @@ function Choice({
   );
 }
 
-/** A quiet link to the materials calculator. */
+/** Quiet links to the materials calculator and the materials reference. */
 function CalcLink() {
   const f = useFeaturesT();
+  const m = useMaterialsT();
+  const links = [
+    { to: "/calculator", title: f.calc.linkTitle, note: f.calc.linkNote },
+    { to: "/materials", title: m.homeTitle, note: m.homeNote },
+  ];
   return (
-    <Link
-      to="/calculator"
-      className="group mt-3 flex items-center gap-4 rounded-2xl bg-subtle p-5 transition-transform duration-300 active:scale-[0.99]"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="soft-underline block font-medium">{f.calc.linkTitle}</span>
-        <span className="mt-1 block text-sm leading-relaxed text-muted">{f.calc.linkNote}</span>
-      </span>
-      <ChevronRightIcon className="size-5 shrink-0 text-muted transition-transform duration-300 group-hover:translate-x-1 group-hover:text-fg" />
-    </Link>
+    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      {links.map((l) => (
+        <Link
+          key={l.to}
+          to={l.to}
+          className="group flex items-center gap-4 rounded-2xl bg-subtle p-5 transition-transform duration-300 active:scale-[0.99]"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="soft-underline block font-medium">{l.title}</span>
+            <span className="mt-1 block text-sm leading-relaxed text-muted">{l.note}</span>
+          </span>
+          <ChevronRightIcon className="size-5 shrink-0 text-muted transition-transform duration-300 group-hover:translate-x-1 group-hover:text-fg" />
+        </Link>
+      ))}
+    </div>
   );
 }
 

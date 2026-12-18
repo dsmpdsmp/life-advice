@@ -95,6 +95,15 @@ const paths: Record<string, ReactNode> = {
       <rect x="9.5" y="14" width="3" height="6.5" rx="1" />
     </>
   ),
+  // Справочник материалов: a paint tin with a drip
+  materials: (
+    <>
+      <path d="M4.5 8.5h12v10a2.5 2.5 0 0 1-2.5 2.5H7a2.5 2.5 0 0 1-2.5-2.5v-10Z" />
+      <ellipse cx="10.5" cy="8.5" rx="6" ry="2.5" />
+      <path d="M16.5 9.5c1.7.2 2.8 1.2 2.8 3v2.8" />
+      <path d="M8 14.5h5" />
+    </>
+  ),
 };
 
 // Any other section: a house

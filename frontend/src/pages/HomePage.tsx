@@ -3,6 +3,7 @@ import { api } from "../api";
 import { useLoad } from "../hooks";
 import { useI18n } from "../i18n";
 import { useRenovationT } from "../i18n-renovation";
+import { useMaterialsT } from "../i18n-materials";
 import { RENOVATION } from "../renovation";
 import { CategoryTile } from "../components/CategoryIcon";
 import { ChevronRightIcon } from "../components/icons";
@@ -16,6 +17,7 @@ export function HomePage() {
   const categories = useLoad(() => api.categories(lang), [lang]);
   const popular = useLoad(() => api.guides(lang, { sort: "popular", limit: 8 }), [lang]);
   const r = useRenovationT();
+  const mt = useMaterialsT();
   const hasRenovation = categories.data?.some((c) => c.slug === RENOVATION);
 
   return (
@@ -28,6 +30,7 @@ export function HomePage() {
         </div>
       </section>
 
+      <div className="space-y-3">
       {hasRenovation && (
         <Link
           to="/topics/renovation"
@@ -44,6 +47,19 @@ export function HomePage() {
           </span>
         </Link>
       )}
+
+      <Link
+        to="/materials"
+        className="group flex animate-rise items-center gap-4 rounded-2xl border border-line p-5 transition-[border-color,transform] duration-300 [animation-delay:60ms] hover:border-fg active:scale-[0.99]"
+      >
+        <CategoryTile slug="materials" size="lg" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium">{mt.homeTitle}</span>
+          <span className="mt-1 block text-sm leading-relaxed text-muted">{mt.homeNote}</span>
+        </span>
+        <ChevronRightIcon className="size-5 shrink-0 text-muted transition-transform duration-300 group-hover:translate-x-1 group-hover:text-fg" />
+      </Link>
+      </div>
 
       <section>
         <Label>{t.navTopics}</Label>

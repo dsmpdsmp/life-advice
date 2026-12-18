@@ -13,6 +13,8 @@ import { SearchPage } from "./pages/SearchPage";
 import { SavedPage } from "./pages/SavedPage";
 import { ShoppingPage } from "./pages/ShoppingPage";
 import { CalculatorPage } from "./pages/CalculatorPage";
+import { MaterialsPage } from "./pages/MaterialsPage";
+import { MaterialPage } from "./pages/MaterialPage";
 import { DisclaimerPage } from "./pages/DisclaimerPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { LoginPage } from "./pages/auth/LoginPage";
@@ -53,6 +55,8 @@ export default function App() {
             <Route path="saved" element={<SavedPage />} />
             <Route path="shopping" element={<ShoppingPage />} />
             <Route path="calculator" element={<CalculatorPage />} />
+            <Route path="materials" element={<MaterialsPage />} />
+            <Route path="materials/:slug" element={<MaterialPage />} />
             <Route path="disclaimer" element={<DisclaimerPage />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />

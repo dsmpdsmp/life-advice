@@ -10,6 +10,7 @@ import { useFeaturesT } from "../i18n-features";
 import { dropQueued, queueChange, useOffline } from "../offline";
 import { useShopping } from "../shopping";
 import { GuideFeedback } from "../components/GuideFeedback";
+import { GuideMaterials } from "../components/GuideMaterials";
 import { useSaved } from "../saved";
 import { BookmarkIcon } from "../components/icons";
 import { RenovationStageBar } from "../components/RenovationStageBar";
@@ -183,6 +184,8 @@ export function GuidePage() {
           </div>
         </section>
       )}
+
+      <GuideMaterials guideSlug={g.slug} />
 
       <section className="mt-10">
         <div className="mb-3 flex items-baseline justify-between">
