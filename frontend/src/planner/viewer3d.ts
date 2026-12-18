@@ -112,6 +112,8 @@ export function createViewer(
 
   /* ---------- Walking ---------- */
   const me = { x: cx, z: cz, yaw: 0, pitch: -0.08, placed: false };
+  // For end-to-end checks of the walk view: stand anywhere from the dev tools
+  if (import.meta.env.DEV) (window as unknown as { __walk: typeof me }).__walk = me;
   const keys = new Set<string>();
   const stick = { x: 0, y: 0 };
 
@@ -123,7 +125,8 @@ export function createViewer(
     const tries: { x: number; z: number }[] = [];
     for (const o of room.openings.filter((o) => o.kind === "door")) {
       const along = o.offset + o.width / 2;
-      const into = WALL_T + 45;
+      // Past the open leaf, so it isn't right in front of you
+      const into = WALL_T + Math.max(45, o.width);
       tries.push(
         {
           n: { x: room.x + along, z: room.y + into },

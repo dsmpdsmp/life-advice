@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { footprint, local, wallLength, type Problem } from "./layout";
+import { footprint, local, openingRect, overlaps, wallLength, type Problem } from "./layout";
 import { uid, type FurnitureType, type Item, type Opening, type Plan, type Rect, type Room, type Side } from "./types";
 
 /*
@@ -438,8 +438,9 @@ export function PlanCanvas({
           room.items.map((item) => {
             const fp = footprint(item);
             const name = itemLabel(item.type);
-            const size = Math.min(font * 0.8, Math.min(fp.w, fp.h) / 2.5);
-            const showName = size >= font * 0.4 && name.length * size * 0.56 <= fp.w * 1.05;
+            // As big as fits across the piece, but not tiny
+            const size = Math.min(font * 0.8, Math.min(fp.w, fp.h) / 2.5, (fp.w * 0.9) / (name.length * EM));
+            const showName = size >= font * 0.4;
             const front = local(item, 0, item.D - Math.min(6, item.D / 5), item.W, Math.min(6, item.D / 5));
             const problem = issues.get(item.id);
             const selected = selection?.kind === "item" && selection.id === item.id;
@@ -486,21 +487,30 @@ export function PlanCanvas({
         {plan.rooms.map((room) => {
           const area = ((room.w * room.h) / 10000).toFixed(1).replace(".", ",");
           const bare = !room.items.length || mode === "plan";
+          const name = roomLabel(room);
+          const w = Math.max(name.length, bare ? area.length + 3 : 0) * font * EM;
+          const at = labelSpot(room, w, bare ? font * 2.4 : font * 1.2);
+          // Over the furniture only when there is no free floor for it: then faded and without the area
+          const free = at !== null;
+          const x = at ? at.x : room.x + room.w / 2;
+          const y = at ? at.y : room.y + font * 1.1;
+          const f = font * (at?.scale ?? 1);
+          const withArea = bare && free;
           return (
             <text
               key={room.id}
-              x={room.x + room.w / 2}
-              y={bare ? room.y + room.h / 2 : room.y + font * 1.1}
-              fontSize={font}
+              x={x}
+              y={withArea ? y - f * 0.6 : y}
+              fontSize={f}
               textAnchor="middle"
               dominantBaseline="central"
               fill="var(--color-fg)"
-              opacity={bare ? 1 : 0.55}
+              opacity={free && bare ? 1 : 0.55}
               pointerEvents="none"
             >
-              {roomLabel(room)}
-              {bare && (
-                <tspan x={room.x + room.w / 2} dy={font * 1.25} fontSize={font * 0.8} fill="var(--color-muted)">
+              {name}
+              {withArea && (
+                <tspan x={x} dy={f * 1.25} fontSize={f * 0.8} fill="var(--color-muted)">
                   {area} m²
                 </tspan>
               )}
@@ -652,4 +662,44 @@ function OpeningMark({ room, o, selected, movable }: { room: Room; o: Opening; s
       {hit}
     </g>
   );
+}
+
+/** Average width of a letter, in ems: Cyrillic runs wider than Latin */
+const EM = 0.62;
+
+/**
+ * Where a room's label goes: the middle of the room if it's free, else the free spot nearest
+ * to it, clear of the furniture; null when the furniture leaves no room for it.
+ */
+function labelSpot(room: Room, w: number, h: number): { x: number; y: number; scale: number } | null {
+  if (w > room.w - 8 || h > room.h - 8)
+    return room.items.length ? null : { x: room.x + room.w / 2, y: room.y + room.h / 2, scale: 1 };
+  const pieces = room.items.map(footprint);
+  // Keep off the door swings too, if there is room for that
+  const swings = room.openings.filter((o) => o.kind === "door").map((o) => openingRect(room, o, o.width));
+  for (const scale of [1, 0.8, 0.65]) {
+    const at = spotClear(room, w * scale, h * scale, [...pieces, ...swings]);
+    if (at) return { ...at, scale };
+  }
+  const at = spotClear(room, w, h, pieces);
+  return at && { ...at, scale: 1 };
+}
+
+function spotClear(room: Room, w: number, h: number, avoid: Rect[]): { x: number; y: number } | null {
+  const cx = room.x + room.w / 2;
+  const cy = room.y + room.h / 2;
+  const clear = (x: number, y: number) => {
+    const box = { x: x - w / 2 - 4, y: y - h / 2 - 2, w: w + 8, h: h + 4 };
+    return !avoid.some((p) => overlaps(box, p));
+  };
+  if (clear(cx, cy)) return { x: cx, y: cy };
+  let best: { x: number; y: number; d: number } | null = null;
+  const step = Math.max(5, Math.min(w, h) / 4);
+  for (let y = room.y + 4 + h / 2; y <= room.y + room.h - 4 - h / 2; y += step)
+    for (let x = room.x + 4 + w / 2; x <= room.x + room.w - 4 - w / 2; x += step) {
+      if (!clear(x, y)) continue;
+      const d = Math.hypot(x - cx, (y - cy) * 1.5);
+      if (!best || d < best.d) best = { x, y, d };
+    }
+  return best && { x: best.x, y: best.y };
 }

@@ -32,7 +32,11 @@ function makeMaterials() {
       depthWrite: false,
     }),
     frame: std(0xfafafa, 0.5),
-    door: std(0xebe6de, 0.55),
+    // Doors in wood, so an open leaf doesn't pass for a bit of wall; the front door dark and solid
+    door: std(0xd2b48f, 0.55),
+    doorPanel: std(0xc6a780, 0.6),
+    casing: std(0xf3efe8, 0.5),
+    entrance: std(0x4f4842, 0.45, { metalness: 0.35 }),
     skirting: std(0xf6f4f0, 0.5),
     handle: std(0xd9dcde, 0.25, { metalness: 0.9 }),
     threshold: std(0xa88a68, 0.6),
@@ -296,15 +300,50 @@ export function buildFlat(plan: Plan, label: (r: Room) => string): Flat {
         if (a - at > 0.5) solid(at, a, WALL_H);
         if (g.kind === "door") {
           part(r, s, wall(a, b), DOOR_H, WALL_H, wm, false);
-          if (g.own) {
+          // The frame: linings across the wall's depth and a casing round the opening on this side
+          part(r, s, wall(a, a + 2), 0, DOOR_H, m.casing, false);
+          part(r, s, wall(b - 2, b), 0, DOOR_H, m.casing, false);
+          part(r, s, wall(a, b), DOOR_H - 2, DOOR_H, m.casing, false);
+          const c0 = Math.max(start, a - 7);
+          const c1 = Math.min(end, b + 7);
+          part(r, s, byWall(r, s, c0, a, inn, inn + 1.5), 0, DOOR_H + 7, m.casing, false);
+          part(r, s, byWall(r, s, b, c1, inn, inn + 1.5), 0, DOOR_H + 7, m.casing, false);
+          part(r, s, byWall(r, s, c0, c1, inn, inn + 1.5), DOOR_H, DOOR_H + 7, m.casing, false);
+          const [lo, hi] = along(s) ? [r.x, r.x + r.w] : [r.y, r.y + r.h];
+          const outside =
+            g.own &&
+            !neighbours(plan.rooms, r, s).some((n) =>
+              along(s) ? n.x < b && a < n.x + n.w : n.y < b && a < n.y + n.h,
+            ) &&
+            a >= lo - 1 &&
+            b <= hi + 1;
+          if (outside) {
+            // The front door: shut, in the middle of the wall, with a handle on each side
+            part(r, s, byWall(r, s, a + 2, b - 2, mid - 3, mid + 3), 0, DOOR_H - 2, m.entrance, true);
+            for (const [d0, d1] of [
+              [mid + 3, mid + 6],
+              [mid - 6, mid - 3],
+            ])
+              part(r, s, byWall(r, s, b - 18, b - 6, d0, d1), 98, 101, m.handle, false);
+          } else if (g.own) {
             // The leaf stands open into the room, on its hinge at the opening's start
             const len = Math.max(20, b - a - 6);
-            const leaf = byWall(r, s, a + 1, a + 5, inn, inn + len);
+            const leaf = byWall(r, s, a + 2, a + 6, inn, inn + len);
             part(r, s, leaf, 0, DOOR_H - 2, m.door, true);
+            // Two raised panels on each face
+            for (const [f0, f1] of [
+              [a + 1.6, a + 2],
+              [a + 6, a + 6.4],
+            ])
+              for (const [y0, y1] of [
+                [18, 92],
+                [108, DOOR_H - 18],
+              ])
+                part(r, s, byWall(r, s, f0, f1, inn + 12, inn + len - 12), y0, y1, m.doorPanel, false);
             // Lever handles on both faces, by the leaf's free edge
             for (const [h0, h1] of [
-              [a - 1.5, a + 1],
-              [a + 5, a + 7.5],
+              [a - 0.5, a + 2],
+              [a + 6, a + 8.5],
             ])
               part(r, s, byWall(r, s, h0, h1, inn + len - 14, inn + len - 4), 98, 100.5, m.handle, false);
             // A threshold under the doorway, over to the next room

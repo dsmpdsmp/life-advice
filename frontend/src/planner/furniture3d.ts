@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { footprint, OPPOSITE } from "./layout";
+import { footprint, inside, local, OPPOSITE, overlaps } from "./layout";
 import { box, cyl, hash, kit, lathe, picture, rng, rod, sphere, torus, type Kit } from "./kit3d";
 import type { FurnitureType, Item, Room, Side } from "./types";
 
@@ -14,6 +14,8 @@ type Ctx = {
   /** Spans along the piece's back (from its left end) where a window is right behind it */
   windows: [number, number][];
   rand: () => number;
+  /** Whether a patch of floor, in the piece's own terms (u, v, width, depth), is in the room and free */
+  free: (u: number, v: number, uw: number, vd: number) => boolean;
 };
 type G = THREE.Object3D;
 type Model = (g: G, W: number, D: number, c: Ctx) => void;
@@ -691,6 +693,8 @@ const diningTable: Model = (g, W, D, c) => {
   }
   if (W - D < 10 || W >= 160) seats.push([-16, D / 2, Math.PI / 2], [W + 16, D / 2, -Math.PI / 2]);
   for (const [x, z, a] of seats) {
+    // No chair against a wall or another piece
+    if (!c.free(x - 21, z - 21, 42, 42)) continue;
     diningChair(g, x, z, a, c);
     // The place in front of the chair
     const px = x + Math.sin(a) * 30;
@@ -967,7 +971,12 @@ export function furniture(room: Room, i: Item): THREE.Group {
             return alongBack(i, start, start + o.width);
           });
   const inner = new THREE.Group();
-  MODELS[i.type](inner, i.W, i.D, { k: kit(), windows, rand: rng(hash(i.id)) });
+  const others = room.items.filter((o) => o.id !== i.id).map(footprint);
+  const free = (u: number, v: number, uw: number, vd: number) => {
+    const r = local(i, u, v, uw, vd);
+    return inside(r, room) && !others.some((o) => overlaps(r, o));
+  };
+  MODELS[i.type](inner, i.W, i.D, { k: kit(), windows, rand: rng(hash(i.id)), free });
   inner.position.set(-i.W / 2, 0, -i.D / 2);
   const outer = new THREE.Group();
   outer.add(inner);

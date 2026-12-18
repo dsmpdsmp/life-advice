@@ -112,9 +112,19 @@ function fits(ctx: Ctx, item: Item, spec: Spec, ignoreZonesOf?: string): Rect[] 
     if (p.id !== ignoreZonesOf && p.zones.some((z) => overlaps(fp, z))) return null;
   }
   options: for (const zones of clearances(item, spec)) {
+    // A table goes without chairs on one side only when that side is against a wall
+    if (spec.around && zones.length === 3 && inside(local(item, 0, -5, item.W, 5), ctx.room)) continue;
     for (const z of zones) {
       if (!inside(z, ctx.room)) continue options;
       if (ctx.placed.some((p) => overlaps(z, footprint(p)))) continue options;
+      // Free space may be shared (one passage serves two cupboards), but chairs round a table
+      // must keep out of a door's swing and from in front of a fridge or a wardrobe
+      if (spec.around && ctx.doors.some((d) => overlaps(z, d))) continue options;
+      for (const p of ctx.placed) {
+        const pSpec = SPECS[p.type];
+        const clash = (spec.around && pSpec.tall) || (pSpec.around && spec.tall);
+        if (clash && p.zones.some((pz) => overlaps(z, pz))) continue options;
+      }
     }
     return zones;
   }
