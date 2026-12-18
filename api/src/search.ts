@@ -45,13 +45,35 @@ function stem(word: string): string {
   return word;
 }
 
+/**
+ * Prepositions, conjunctions and question words in all four site languages (already normalized:
+ * ё → е, no apostrophes). They say nothing about the topic, and in the "any word" fallback they
+ * would match almost every guide ("телепорт на марс" → everything with "на").
+ */
+const STOP_WORDS = new Set(
+  [
+    // ru
+    "в во и й на с со к ко у о об обо от до по под над из за для без при про через как что это не ни или а но же ли бы мой моя мое мои мне если где когда чем чтобы",
+    // uk
+    "і та з із зі від під як що це або чи але щоб якщо коли де мій моя моє мої мені",
+    // kk
+    "және мен бен пен да де та те ма ме ба бе па пе үшін немесе қалай не",
+    // en
+    "a an the of to in on at for and or with my is it how do does i if what why when by from",
+  ]
+    .join(" ")
+    .split(" "),
+);
+
 /** Query → list of word stems; empty when there is nothing to search for. */
 export function queryWords(q: unknown): string[] {
   if (typeof q !== "string") return [];
-  const words = normalize(q.slice(0, MAX_QUERY))
+  const all = normalize(q.slice(0, MAX_QUERY))
     .split(" ")
-    .filter((w) => w.length >= 2 && w.length <= 40)
-    .map(stem);
+    .filter((w) => w.length >= 2 && w.length <= 40);
+  // Stop words are dropped, unless the query has nothing else ("как" alone is still searched)
+  const meaningful = all.filter((w) => !STOP_WORDS.has(w));
+  const words = (meaningful.length ? meaningful : all).map(stem);
   return [...new Set(words)].slice(0, MAX_WORDS);
 }
 
@@ -77,9 +99,10 @@ type Doc = { id: number; views: number; fields: Record<Field, string> };
 /** How well one word matches a text: 1 at the start of a word, 0.5 inside one, 0 if absent. */
 function wordScore(text: string, word: string): number {
   if (!text) return 0;
+  // Two-letter words ("тв", "уф") only count as whole words, or they'd match the start of too many
+  if (word.length <= 2) return (" " + text + " ").includes(" " + word + " ") ? 1 : 0;
   if ((" " + text).includes(" " + word)) return 1;
-  // Two-letter words only count at the start of a word, or "на" would match everything
-  return word.length >= 3 && text.includes(word) ? 0.5 : 0;
+  return text.includes(word) ? 0.5 : 0;
 }
 
 function rank(docs: Doc[], words: string[], phrase: string, every: boolean) {
