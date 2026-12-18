@@ -247,11 +247,18 @@ export async function guideRoutes(app: FastifyInstance) {
   );
 
   // Counts one view. The site calls it once per guide per browser session.
-  app.post<{ Params: { id: string } }>("/api/guides/:id/view", async (req, reply) => {
-    const id = positiveInt(req.params.id);
-    if (!id) return reply.code(400).send({ error: "Bad id" });
-    const { count } = await prisma.guide.updateMany({ where: { id, hidden: false }, data: { views: { increment: 1 } } });
-    if (count === 0) return reply.code(404).send({ error: "Guide not found" });
-    return reply.code(204).send();
-  });
+  app.post<{ Params: { id: string } }>(
+    "/api/guides/:id/view",
+    { config: { rateLimit: { max: 30, timeWindow: 60_000 } } },
+    async (req, reply) => {
+      const id = positiveInt(req.params.id);
+      if (!id) return reply.code(400).send({ error: "Bad id" });
+      const { count } = await prisma.guide.updateMany({
+        where: { id, hidden: false },
+        data: { views: { increment: 1 } },
+      });
+      if (count === 0) return reply.code(404).send({ error: "Guide not found" });
+      return reply.code(204).send();
+    },
+  );
 }

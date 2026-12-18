@@ -31,6 +31,7 @@ services:
       SMS_PROVIDER: ${SMS_PROVIDER:-}
       MOBIZON_API_KEY: ${MOBIZON_API_KEY:-}
       MOBIZON_FROM: ${MOBIZON_FROM:-}
+      SMS_PER_HOUR: ${SMS_PER_HOUR:-200}
     depends_on:
       db:
         condition: service_healthy

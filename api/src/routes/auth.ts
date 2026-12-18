@@ -40,6 +40,38 @@ function unverifiedContact(user: User, kind?: unknown): Identifier | null {
 
 type Body = Record<string, unknown>;
 
+/*
+ * Failed sign-ins per login (email or phone), whoever sends them: after 10 wrong passwords in
+ * 15 minutes that login waits until the window ends. Kept in memory (one API process); a
+ * restart forgets it, which only gives an attacker a fresh 10 tries. "Forgot password" still
+ * works meanwhile, so the owner can't be locked out by someone else.
+ */
+const LOGIN_FAILS = 10;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const failures = new Map<string, { count: number; until: number }>();
+
+function loginBlocked(key: string): number {
+  const f = failures.get(key);
+  if (!f) return 0;
+  if (f.until <= Date.now()) {
+    failures.delete(key);
+    return 0;
+  }
+  return f.count >= LOGIN_FAILS ? Math.ceil((f.until - Date.now()) / 1000) : 0;
+}
+
+function loginFailed(key: string) {
+  if (!key) return;
+  const now = Date.now();
+  const f = failures.get(key);
+  if (f && f.until > now) f.count++;
+  else failures.set(key, { count: 1, until: now + LOGIN_WINDOW_MS });
+  // Logins that don't exist could fill memory: drop expired entries now and then
+  if (failures.size > 50_000) for (const [k, v] of failures) if (v.until <= now) failures.delete(k);
+}
+
+const loginSucceeded = (key: string) => failures.delete(key);
+
 export async function authRoutes(app: FastifyInstance) {
   app.post<{ Body: Body }>("/api/auth/register", { config: limits.register }, async (req, reply) => {
     const b = req.body ?? {};
@@ -49,15 +81,10 @@ export async function authRoutes(app: FastifyInstance) {
     const name = cleanLine(b.name).slice(0, 60) || null;
     const locale = toLocale(typeof b.locale === "string" ? b.locale : undefined);
 
-    const existing = await findByIdentifier(id);
-    if (existing) {
-      // Nobody proved they own an account with no confirmed contact, so it can be
-      // claimed again by whoever does confirm it. Otherwise the contact is taken.
-      if (existing.emailVerifiedAt || existing.phoneVerifiedAt || existing.blockedAt) {
-        return reply.code(409).send({ error: "already_registered" });
-      }
-      await prisma.user.delete({ where: { id: existing.id } });
-    }
+    // A contact that is taken stays taken, confirmed or not: registering it again must never
+    // remove someone's account. Whoever really owns the contact gets in with "forgot password":
+    // the code goes to that contact, and the reset signs everyone else out.
+    if (await findByIdentifier(id)) return reply.code(409).send({ error: "already_registered" });
 
     const user = await prisma.user.create({
       data: { [fieldOf(id)]: id.value, passwordHash: await hashPassword(b.password), name, locale },
@@ -79,9 +106,17 @@ export async function authRoutes(app: FastifyInstance) {
     const id = parseIdentifier(b.login);
     const user = id ? await findByIdentifier(id) : null;
     const password = typeof b.password === "string" ? b.password.slice(0, 1000) : "";
+    // Guessing one account's password from many addresses: the per-IP limit doesn't see it
+    const key = id?.value ?? "";
+    const wait = loginBlocked(key);
+    if (wait) return reply.code(429).send({ error: "rate_limited", retryAfter: wait });
     // Always check a hash, so the answer takes as long whether or not the account exists.
     const ok = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
-    if (!user || !ok) return reply.code(401).send({ error: "invalid_credentials" });
+    if (!user || !ok) {
+      loginFailed(key);
+      return reply.code(401).send({ error: "invalid_credentials" });
+    }
+    loginSucceeded(key);
     if (user.blockedAt) return reply.code(403).send({ error: "blocked" });
     await startSession(reply, user.id);
     return { user: publicUser(user) };

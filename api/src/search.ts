@@ -123,8 +123,26 @@ function rank(docs: Doc[], words: string[], phrase: string, every: boolean) {
   return hits.sort((a, b) => b.score - a.score || b.views - a.views || a.id - b.id).map((h) => h.id);
 }
 
+/*
+ * The whole set of texts per language is kept for a minute: a search then costs no database
+ * round trip, and a burst of searches can't each reload every guide. An edit in the admin
+ * panel shows in search within that minute.
+ */
+const CACHE_MS = 60_000;
+const cache = new Map<Locale, { at: number; docs: Promise<Doc[]> }>();
+
 /** Loads the searchable texts in one language (Russian where a guide isn't translated). */
 async function loadDocs(lang: Locale, scope: { categoryId?: number; ids?: number[] }): Promise<Doc[]> {
+  if (scope.categoryId || scope.ids) return readDocs(lang, scope);
+  const hit = cache.get(lang);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.docs;
+  const docs = readDocs(lang, {});
+  cache.set(lang, { at: Date.now(), docs });
+  docs.catch(() => cache.delete(lang));
+  return docs;
+}
+
+async function readDocs(lang: Locale, scope: { categoryId?: number; ids?: number[] }): Promise<Doc[]> {
   const locales = [...new Set([lang, DEFAULT_LOCALE])];
   const guides = await prisma.guide.findMany({
     where: {
