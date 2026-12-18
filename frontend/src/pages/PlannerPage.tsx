@@ -13,6 +13,7 @@ import {
   type Problem,
   type Variant,
 } from "../planner/layout";
+import { FurnitureIcon } from "../planner/FurnitureIcon";
 import { buildPreset, PRESET_IDS, presetArea, presetLivingRooms, type PresetId } from "../planner/presets";
 import { loadImage, usePlanStore } from "../planner/store";
 import {
@@ -658,16 +659,23 @@ function FurniturePanel({
 }) {
   const p = usePlannerT();
   const [variants, setVariants] = useState<Variant[] | null>(null);
-  const [adding, setAdding] = useState<FurnitureType>(HANDY[room.type][0]);
+  const [showAll, setShowAll] = useState(false);
   // New suggestions whenever the room itself changes
   const shape = JSON.stringify([room.type, room.x, room.y, room.w, room.h, room.openings]);
   useEffect(() => {
     setVariants(null);
-    setAdding(HANDY[room.type][0]);
+    setShowAll(false);
   }, [shape, room.type]);
 
   const roomIssues = room.items.filter((i) => issues.has(i.id));
-  const handy = [...HANDY[room.type], ...FURNITURE.filter((t) => !HANDY[room.type].includes(t))];
+  // What this kind of room usually has first; the rest of the catalogue behind "more"
+  const handy = HANDY[room.type];
+  const rest = FURNITURE.filter((t) => !handy.includes(t));
+  const add = (type: FurnitureType) => {
+    const it = newItem(room, type);
+    onChange((r) => ({ ...r, items: [...r.items, it] }));
+    onSelectItem(it.id);
+  };
 
   return (
     <>
@@ -717,24 +725,34 @@ function FurniturePanel({
           <p className="mt-3 text-sm text-warn">{p.noRoomForMain}</p>
         )}
 
-        <div className="mt-5 flex items-end gap-2">
-          <Select
-            label={p.addFurniture}
-            value={adding}
-            options={handy.map((t) => [t, p.furniture[t]] as [FurnitureType, string])}
-            onChange={setAdding}
-          />
-          <button
-            type="button"
-            onClick={() => {
-              const it = newItem(room, adding);
-              onChange((r) => ({ ...r, items: [...r.items, it] }));
-              onSelectItem(it.id);
-            }}
-            className="h-10 shrink-0 rounded-lg border border-line px-3 text-sm hover:border-fg"
-          >
-            {p.add}
-          </button>
+        <div className="mt-5">
+          <p className="mb-2 text-xs text-muted">{p.addFurniture}</p>
+          <FurniturePicker types={handy} onPick={add} />
+          {rest.length > 0 && (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowAll(!showAll)}
+                aria-expanded={showAll}
+                className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg py-1.5 text-xs text-muted hover:text-fg"
+              >
+                {showAll ? p.lessFurniture : p.moreFurniture(rest.length)}
+                <svg
+                  viewBox="0 0 24 24"
+                  className={`h-3.5 w-3.5 transition-transform ${showAll ? "rotate-180" : ""}`}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+              {showAll && <FurniturePicker types={rest} onPick={add} />}
+            </>
+          )}
         </div>
 
         {roomIssues.length > 0 && (
@@ -906,6 +924,27 @@ function FlatPreview({ plan }: { plan: Plan }) {
         </g>
       ))}
     </svg>
+  );
+}
+
+/** Furniture to add, as tiles with an icon: one tap puts the piece in the middle of the room. */
+function FurniturePicker({ types, onPick }: { types: readonly FurnitureType[]; onPick: (t: FurnitureType) => void }) {
+  const p = usePlannerT();
+  return (
+    <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 lg:grid-cols-3">
+      {types.map((t) => (
+        <button
+          key={t}
+          type="button"
+          onClick={() => onPick(t)}
+          title={`${p.add}: ${p.furniture[t].toLowerCase()}`}
+          className="flex min-h-[4.75rem] flex-col items-center justify-start gap-1.5 rounded-xl border border-line px-1 pt-2.5 pb-2 text-center text-[11px] leading-tight text-fg transition-colors hover:border-fg hover:bg-subtle focus-visible:border-fg active:scale-[0.97]"
+        >
+          <FurnitureIcon type={t} className="h-7 w-7 shrink-0 text-muted" />
+          <span className="line-clamp-2 break-words hyphens-auto">{p.furniture[t]}</span>
+        </button>
+      ))}
+    </div>
   );
 }
 

@@ -82,6 +82,8 @@ type PlannerDict = {
   noRecipe: string;
   noRoomForMain: string;
   addFurniture: string;
+  moreFurniture: (n: number) => string;
+  lessFurniture: string;
   add: string;
   item: string;
   itemW: string;
@@ -251,6 +253,8 @@ const ru: PlannerDict = {
   noRecipe: "Для этого типа комнаты готовых вариантов нет — добавьте мебель вручную.",
   noRoomForMain: "Комната слишком мала для основной мебели. Проверьте размеры и масштаб.",
   addFurniture: "Добавить мебель",
+  moreFurniture: (n) => `Вся мебель (ещё ${n})`,
+  lessFurniture: "Свернуть",
   add: "Добавить",
   item: "Мебель",
   itemW: "Ширина, см",
@@ -423,6 +427,8 @@ const en: PlannerDict = {
   noRecipe: "No ready layouts for this room type — add furniture by hand.",
   noRoomForMain: "The room is too small for its main furniture. Check its size and the scale.",
   addFurniture: "Add furniture",
+  moreFurniture: (n) => `All furniture (${n} more)`,
+  lessFurniture: "Show less",
   add: "Add",
   item: "Furniture",
   itemW: "Width, cm",
@@ -594,6 +600,8 @@ const kk: PlannerDict = {
   noRecipe: "Бұл бөлме түріне дайын нұсқа жоқ — жиһазды қолмен қосыңыз.",
   noRoomForMain: "Бөлме негізгі жиһазға тым кішкентай. Өлшемдері мен масштабты тексеріңіз.",
   addFurniture: "Жиһаз қосу",
+  moreFurniture: (n) => `Барлық жиһаз (тағы ${n})`,
+  lessFurniture: "Жасыру",
   add: "Қосу",
   item: "Жиһаз",
   itemW: "Ені, см",
@@ -764,6 +772,8 @@ const uk: PlannerDict = {
   noRecipe: "Для цього типу кімнати готових варіантів немає — додайте меблі вручну.",
   noRoomForMain: "Кімната замала для основних меблів. Перевірте розміри й масштаб.",
   addFurniture: "Додати меблі",
+  moreFurniture: (n) => `Усі меблі (ще ${n})`,
+  lessFurniture: "Згорнути",
   add: "Додати",
   item: "Меблі",
   itemW: "Ширина, см",
