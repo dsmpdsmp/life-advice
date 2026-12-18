@@ -11,9 +11,14 @@ export const isNative = Capacitor.isNativePlatform();
 
 export const SERVER = isNative ? (import.meta.env.VITE_SERVER_URL ?? "").replace(/\/+$/, "") : "";
 
-/** A link to the current page that opens on the website, also when shared from the app. */
-export function pageUrl(): string {
-  return isNative ? SERVER + location.pathname + location.search : location.href;
+/**
+ * A link to the current page that opens on the website, also when shared from the app.
+ * With lang, the link opens in that language and its preview in messengers is in it too.
+ */
+export function pageUrl(lang?: string): string {
+  const url = new URL(isNative ? SERVER + location.pathname + location.search : location.href, location.origin);
+  if (lang) url.searchParams.set("lang", lang);
+  return url.toString();
 }
 
 // Status bar icons follow the site's theme: light icons on the dark theme, dark on the light one.

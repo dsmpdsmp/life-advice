@@ -238,8 +238,13 @@ const KEY = "life-advice:lang";
 
 const isLang = (v: unknown): v is Lang => LANGS.includes(v as Lang);
 
-/** Saved choice first, then the browser's languages, then Russian. */
+/** ?lang= in the link first (shared links carry it), then the saved choice, then the browser's languages, then Russian. */
 function initialLang(): Lang {
+  const fromLink = new URLSearchParams(location.search).get("lang");
+  if (isLang(fromLink)) {
+    localStorage.setItem(KEY, fromLink);
+    return fromLink;
+  }
   const stored = localStorage.getItem(KEY);
   if (isLang(stored)) return stored;
   for (const l of navigator.languages ?? [navigator.language]) {

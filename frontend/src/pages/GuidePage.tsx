@@ -107,11 +107,11 @@ export function GuidePage() {
 
   async function copyLink() {
     try {
-      await navigator.clipboard.writeText(pageUrl());
+      await navigator.clipboard.writeText(pageUrl(lang));
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      window.prompt(t.linkPrompt, pageUrl());
+      window.prompt(t.linkPrompt, pageUrl(lang));
     }
   }
 
