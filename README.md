@@ -409,7 +409,7 @@ User-Agent и отдаёт им маленькую страницу с тега�
 Пока почта и SMS не настроены, коды пишутся в лог API, а при старте там же предупреждение:
 
 ```powershell
-docker compose logs api | Select-String "configured"
+docker compose logs api | Select-String "is not set"
 ```
 
 **Почта.** Заполните в `.env` `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` и `MAIL_FROM`.
