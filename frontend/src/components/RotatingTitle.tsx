@@ -1,13 +1,22 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 
 /** How long each text stays before the next one comes in */
 const HOLD_MS = 3500;
 
 /**
- * A heading that cycles through several texts: the current one rises into place while the
- * previous one fades upwards. All texts share one grid cell, so the block is as tall as the
- * longest of them and the page below never jumps; a shorter text sits on the last line, next
- * to the subtitle.
+ * Each word of a text: the incoming text's words rise out of a blur one after another,
+ * the outgoing text's words lift away and blur out. Texts waiting their turn sit below, unseen.
+ */
+const WORD = {
+  in: "duration-700 translate-y-0 opacity-100 blur-none",
+  out: "duration-400 -translate-y-[0.35em] opacity-0 blur-sm",
+  wait: "duration-0 translate-y-[0.45em] opacity-0 blur-sm",
+} as const;
+
+/**
+ * A heading that cycles through several texts, word by word (see WORD). All texts share one
+ * grid cell, so the block is as tall as the longest of them and the page below never jumps;
+ * a shorter text sits on the last line, next to the subtitle.
  *
  * - Screen readers and search engines get the first text only, as a plain heading.
  * - Hovering the heading holds the current text; a hidden tab doesn't cycle.
@@ -46,20 +55,24 @@ export function RotatingTitle({ texts, className = "" }: { texts: string[]; clas
     <h1 className={className} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <span className="sr-only">{texts[0]}</span>
       <span aria-hidden="true" className="grid">
-        {texts.map((text, i) => (
-          <span
-            key={i}
-            className={`col-start-1 row-start-1 self-end transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-              i === current
-                ? "translate-y-0 opacity-100"
-                : i === previous
-                  ? "pointer-events-none -translate-y-3 opacity-0"
-                  : "pointer-events-none translate-y-3 opacity-0"
-            }`}
-          >
-            {text}
-          </span>
-        ))}
+        {texts.map((text, i) => {
+          const state = i === current ? "in" : i === previous ? "out" : "wait";
+          return (
+            <span key={i} className={`col-start-1 row-start-1 self-end ${state === "in" ? "" : "pointer-events-none"}`}>
+              {text.split(" ").map((word, w) => (
+                <Fragment key={w}>
+                  {w > 0 && " "}
+                  <span
+                    className={`inline-block transition-[opacity,transform,filter] ease-[cubic-bezier(0.16,1,0.3,1)] ${WORD[state]}`}
+                    style={{ transitionDelay: `${state === "in" ? 120 + w * 70 : state === "out" ? w * 25 : 0}ms` }}
+                  >
+                    {word}
+                  </span>
+                </Fragment>
+              ))}
+            </span>
+          );
+        })}
       </span>
     </h1>
   );
