@@ -24,6 +24,8 @@ type Dict = {
   themeToLight: string;
   skipToContent: string;
   homeTitle: string;
+  /** The home heading cycles through these, after homeTitle */
+  homeTitles: string[];
   homeSubtitle: string;
   homePopular: string;
   searchLabel: string;
@@ -77,6 +79,12 @@ const dicts: Record<Lang, Dict> = {
     themeToLight: "Светлая тема",
     skipToContent: "Перейти к содержанию",
     homeTitle: "Как починить, заменить и отмыть дома",
+    homeTitles: [
+      "Ремонт квартиры\u00a0— шаг за шагом",
+      "Сколько краски и плитки купить",
+      "Расставьте мебель и пройдитесь по квартире в 3D",
+      "Какой материал выбрать для ремонта",
+    ],
     homeSubtitle: "Короткие пошаговые инструкции для бытовых задач.",
     homePopular: "Популярные инструкции",
     searchLabel: "Поиск инструкции",
@@ -118,6 +126,12 @@ const dicts: Record<Lang, Dict> = {
     themeToLight: "Light theme",
     skipToContent: "Skip to content",
     homeTitle: "Fix, replace and clean things at home",
+    homeTitles: [
+      "Renovate your flat, step by step",
+      "How much paint and tile to buy",
+      "Place furniture and walk through your flat in 3D",
+      "Which material to choose for the job",
+    ],
     homeSubtitle: "Short step-by-step guides for everyday household jobs.",
     homePopular: "Popular guides",
     searchLabel: "Search guides",
@@ -159,6 +173,12 @@ const dicts: Record<Lang, Dict> = {
     themeToLight: "Ашық тақырып",
     skipToContent: "Мазмұнға өту",
     homeTitle: "Үйде жөндеу, ауыстыру және тазалау",
+    homeTitles: [
+      "Пәтер жөндеу\u00a0— қадам бойынша",
+      "Қанша бояу мен плитка алу керек",
+      "Жиһазды орналастырып, пәтерді 3D-да аралаңыз",
+      "Жөндеуге қай материалды таңдау керек",
+    ],
     homeSubtitle: "Тұрмыстық істерге арналған қысқа қадамдық нұсқаулықтар.",
     homePopular: "Танымал нұсқаулықтар",
     searchLabel: "Нұсқаулықты іздеу",
@@ -200,6 +220,12 @@ const dicts: Record<Lang, Dict> = {
     themeToLight: "Світла тема",
     skipToContent: "Перейти до змісту",
     homeTitle: "Як полагодити, замінити й відмити вдома",
+    homeTitles: [
+      "Ремонт квартири\u00a0— крок за кроком",
+      "Скільки фарби й плитки купити",
+      "Розставте меблі й пройдіться квартирою в 3D",
+      "Який матеріал обрати для ремонту",
+    ],
     homeSubtitle: "Короткі покрокові інструкції для побутових справ.",
     homePopular: "Популярні інструкції",
     searchLabel: "Пошук інструкції",
