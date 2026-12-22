@@ -1,29 +1,39 @@
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
-/** How long each text stays before the next one comes in */
-const HOLD_MS = 3500;
+/** Typing and erasing pace, ms per letter, and the pauses around them */
+const TYPE_MS = 45;
+const ERASE_MS = 22;
+const HOLD_MS = 2600;
+const GAP_MS = 400;
+
+type Phase = "typing" | "holding" | "erasing";
+
+/** A thin caret drawn by a letter's ::after (after it) or ::before (before it, for an empty line) */
+const CARET = {
+  after:
+    "after:absolute after:-right-[0.09em] after:top-[0.14em] after:bottom-[0.04em] after:w-[0.07em] after:rounded-full after:bg-accent",
+  before:
+    "before:absolute before:-left-[0.05em] before:top-[0.14em] before:bottom-[0.04em] before:w-[0.07em] before:rounded-full before:bg-accent",
+};
+const BLINK = { after: "after:animate-caret", before: "before:animate-caret" };
 
 /**
- * Each word of a text: the incoming text's words rise out of a blur one after another,
- * the outgoing text's words lift away and blur out. Texts waiting their turn sit below, unseen.
- */
-const WORD = {
-  in: "duration-700 translate-y-0 opacity-100 blur-none",
-  out: "duration-400 -translate-y-[0.35em] opacity-0 blur-sm",
-  wait: "duration-0 translate-y-[0.45em] opacity-0 blur-sm",
-} as const;
-
-/**
- * A heading that cycles through several texts, word by word (see WORD). All texts share one
- * grid cell, so the block is as tall as the longest of them and the page below never jumps;
- * a shorter text sits on the last line, next to the subtitle.
+ * A heading that types its texts like a typewriter: a text is typed letter by letter, stays a
+ * moment with a softly blinking caret, is erased from the end, and the next one is typed.
+ *
+ * Letters fade in and out rather than pop, and the whole text is laid out from the start (letters
+ * not typed yet are transparent), so lines never re-wrap while typing; the caret is drawn by a
+ * letter's pseudo-element and takes no room. All texts also sit, unseen, in the same grid cell,
+ * so the block is as tall as the longest of them and the page below never jumps.
  *
  * - Screen readers and search engines get the first text only, as a plain heading.
- * - Hovering the heading holds the current text; a hidden tab doesn't cycle.
+ * - Hovering the heading holds it where it is; a hidden tab doesn't type.
  * - With "reduce motion" switched on in the system, the first text stays put.
  */
 export function RotatingTitle({ texts, className = "" }: { texts: string[]; className?: string }) {
   const [index, setIndex] = useState(0);
+  const [shown, setShown] = useState(() => [...texts[0]].length);
+  const [phase, setPhase] = useState<Phase>("holding");
   const [paused, setPaused] = useState(false);
   const [still, setStill] = useState(
     () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -36,43 +46,76 @@ export function RotatingTitle({ texts, className = "" }: { texts: string[]; clas
     return () => mq.removeEventListener("change", on);
   }, []);
 
-  // A new language brings new texts: start again from the first
+  // A new language brings new texts: start again from the first, fully typed
   const first = texts[0];
-  useEffect(() => setIndex(0), [first]);
+  useEffect(() => {
+    setIndex(0);
+    setShown([...first].length);
+    setPhase("holding");
+  }, [first]);
+
+  const chars = [...(texts[index] ?? "")];
 
   useEffect(() => {
     if (still || paused || texts.length < 2) return;
-    const id = setInterval(() => {
-      if (!document.hidden) setIndex((i) => (i + 1) % texts.length);
-    }, HOLD_MS);
-    return () => clearInterval(id);
-  }, [still, paused, texts.length]);
+    let delay: number;
+    let step: () => void;
+    if (phase === "typing") {
+      delay = shown < chars.length ? TYPE_MS : 0;
+      step = () => (shown < chars.length ? setShown(shown + 1) : setPhase("holding"));
+    } else if (phase === "holding") {
+      delay = HOLD_MS;
+      step = () => setPhase("erasing");
+    } else if (shown > 0) {
+      delay = ERASE_MS;
+      step = () => setShown(shown - 1);
+    } else {
+      delay = GAP_MS;
+      step = () => {
+        setIndex((index + 1) % texts.length);
+        setPhase("typing");
+      };
+    }
+    // In a hidden tab the step waits until the tab is shown again
+    const run = () => {
+      if (document.hidden) document.addEventListener("visibilitychange", run, { once: true });
+      else step();
+    };
+    const id = setTimeout(run, delay);
+    return () => {
+      clearTimeout(id);
+      document.removeEventListener("visibilitychange", run);
+    };
+  }, [still, paused, phase, shown, index, chars.length, texts.length]);
 
-  const current = still ? 0 : index;
-  const previous = (current - 1 + texts.length) % texts.length;
+  if (still) return <h1 className={className}>{texts[0]}</h1>;
+
+  // The caret follows the last typed letter, or stands before the first one when none is typed
+  const side = shown > 0 ? "after" : "before";
+  const caretOn = shown > 0 ? shown - 1 : 0;
+  const blink = phase === "holding" || shown === 0;
 
   return (
     <h1 className={className} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <span className="sr-only">{texts[0]}</span>
       <span aria-hidden="true" className="grid">
-        {texts.map((text, i) => {
-          const state = i === current ? "in" : i === previous ? "out" : "wait";
-          return (
-            <span key={i} className={`col-start-1 row-start-1 self-end ${state === "in" ? "" : "pointer-events-none"}`}>
-              {text.split(" ").map((word, w) => (
-                <Fragment key={w}>
-                  {w > 0 && " "}
-                  <span
-                    className={`inline-block transition-[opacity,transform,filter] ease-[cubic-bezier(0.16,1,0.3,1)] ${WORD[state]}`}
-                    style={{ transitionDelay: `${state === "in" ? 120 + w * 70 : state === "out" ? w * 25 : 0}ms` }}
-                  >
-                    {word}
-                  </span>
-                </Fragment>
-              ))}
+        {texts.map((text, i) => (
+          <span key={i} className="invisible col-start-1 row-start-1 self-end">
+            {text}
+          </span>
+        ))}
+        <span className="col-start-1 row-start-1 self-end">
+          {chars.map((ch, i) => (
+            <span
+              key={`${index}-${i}`}
+              className={`relative transition-[opacity,filter] ease-out ${
+                i < shown ? "opacity-100 blur-none duration-300" : "opacity-0 blur-[2px] duration-200"
+              } ${i === caretOn ? `${CARET[side]} ${blink ? BLINK[side] : ""}` : ""}`}
+            >
+              {ch}
             </span>
-          );
-        })}
+          ))}
+        </span>
       </span>
     </h1>
   );
